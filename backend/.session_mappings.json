@@ -4303,5 +4303,988 @@
       "policy_decision": "MASK",
       "disclosure_allowed": true
     }
+  },
+  "3e3ec378-70e2-4149-b67e-2ef97c4cb85b": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "Jerin",
+      "entity_type": "PERSON",
+      "normalized_value": "Jerin",
+      "entity_id": "PERSON:Jerin",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<EMAIL_1>": {
+      "placeholder": "<EMAIL_1>",
+      "raw_value": "jb@abc.ac.in",
+      "entity_type": "EMAIL",
+      "normalized_value": "jb@abc.ac.in",
+      "entity_id": "EMAIL:jb@abc.ac.in",
+      "native_label": "email",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "6af694d9-4189-4bb1-89a5-c95c250d2c9a": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "Anand",
+      "entity_type": "PERSON",
+      "normalized_value": "Anand",
+      "entity_id": "PERSON:Anand",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<PASSWORD_1>": {
+      "placeholder": "<PASSWORD_1>",
+      "raw_value": "abc123*",
+      "entity_type": "PASSWORD",
+      "normalized_value": "abc123*",
+      "entity_id": "PASSWORD:abc123*",
+      "native_label": "password",
+      "policy_decision": "MASK",
+      "disclosure_allowed": false
+    }
+  },
+  "32f0a64c-f8a7-40d0-9d4f-4e26ae3ad4e8": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "Julie Johnson S7",
+      "entity_type": "PERSON",
+      "normalized_value": "Julie Johnson S7",
+      "entity_id": "PERSON:Julie Johnson S7",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<PHONE_1>": {
+      "placeholder": "<PHONE_1>",
+      "raw_value": "8956457815",
+      "entity_type": "PHONE",
+      "normalized_value": "8956457815",
+      "entity_id": "PHONE:8956457815",
+      "native_label": "phone",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "0feaf656-d8fb-4813-a9a6-8a2d507d12a4": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "Julie Johnson S7",
+      "entity_type": "PERSON",
+      "normalized_value": "Julie Johnson S7",
+      "entity_id": "PERSON:Julie Johnson S7",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<PHONE_1>": {
+      "placeholder": "<PHONE_1>",
+      "raw_value": "8956457815",
+      "entity_type": "PHONE",
+      "normalized_value": "8956457815",
+      "entity_id": "PHONE:8956457815",
+      "native_label": "phone",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<PHONE_2>": {
+      "placeholder": "<PHONE_2>",
+      "raw_value": "7845124578",
+      "entity_type": "PHONE",
+      "normalized_value": "7845124578",
+      "entity_id": "PHONE:7845124578",
+      "native_label": "phone",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "b3e5b8b9-2c1e-4ffe-9d61-56202ae0f08f": {
+    "<DOB_1>": {
+      "placeholder": "<DOB_1>",
+      "raw_value": "today",
+      "entity_type": "DOB",
+      "normalized_value": "today",
+      "entity_id": "DOB:today",
+      "native_label": "dob",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "c1eb8e35-f752-4770-8e6d-ce8e23305ef6": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "Julie Johnson",
+      "entity_type": "PERSON",
+      "normalized_value": "Julie Johnson",
+      "entity_id": "PERSON:Julie Johnson",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<EMAIL_1>": {
+      "placeholder": "<EMAIL_1>",
+      "raw_value": "julie.johnson@example.com",
+      "entity_type": "EMAIL",
+      "normalized_value": "julie.johnson@example.com",
+      "entity_id": "EMAIL:julie.johnson@example.com",
+      "native_label": "email",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "645484ad-7158-4615-9abd-d0bb805f09a9": {
+    "<PHONE_1>": {
+      "placeholder": "<PHONE_1>",
+      "raw_value": "+1 555-123-4567",
+      "entity_type": "PHONE",
+      "normalized_value": "+15551234567",
+      "entity_id": "PHONE:+15551234567",
+      "native_label": "phone",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "0c732295-3bcb-4904-b102-0452d103b5b8": {
+    "<PASSWORD_1>": {
+      "placeholder": "<PASSWORD_1>",
+      "raw_value": "SuperSecret#2024",
+      "entity_type": "PASSWORD",
+      "normalized_value": "SuperSecret#2024",
+      "entity_id": "PASSWORD:SuperSecret#2024",
+      "native_label": "password",
+      "policy_decision": "MASK",
+      "disclosure_allowed": false
+    }
+  },
+  "da43c99e-02af-4ba1-a993-2143203cd727": {
+    "<BANK_ACCOUNT_1>": {
+      "placeholder": "<BANK_ACCOUNT_1>",
+      "raw_value": "001234567890",
+      "entity_type": "BANK_ACCOUNT",
+      "normalized_value": "001234567890",
+      "entity_id": "BANK_ACCOUNT:001234567890",
+      "native_label": "bank_account",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "95f8bce0-8781-4792-a29c-419860f03bbc": {},
+  "76145730-1b5d-459f-adf9-d847f6a93d01": {},
+  "ec09bcb9-fe49-4e05-a0e3-c70465be357a": {},
+  "547be692-832b-4740-871e-62c021b1855e": {},
+  "3c5e379f-37b5-4ee7-b9a1-c2397e141df2": {},
+  "cb1aa42b-fe42-4121-8ceb-8aef0e4191c1": {},
+  "9f7da39c-23aa-4966-ba16-9d478d4bbf56": {},
+  "28cd6856-930d-4aef-b9b8-130119d09431": {},
+  "27cde37b-ccdc-4ad7-b6ab-8144db42a652": {
+    "<PASSWORD_1>": {
+      "placeholder": "<PASSWORD_1>",
+      "raw_value": "Apple#123",
+      "entity_type": "PASSWORD",
+      "normalized_value": "Apple#123",
+      "entity_id": "PASSWORD:Apple#123",
+      "native_label": "password",
+      "policy_decision": "MASK",
+      "disclosure_allowed": false
+    }
+  },
+  "8d9e848e-7702-409f-aa2d-303175c2a742": {
+    "<PASSWORD_1>": {
+      "placeholder": "<PASSWORD_1>",
+      "raw_value": "Secret9942",
+      "entity_type": "PASSWORD",
+      "normalized_value": "Secret9942",
+      "entity_id": "PASSWORD:Secret9942",
+      "native_label": "password",
+      "policy_decision": "USER_APPROVAL",
+      "disclosure_allowed": false
+    }
+  },
+  "8c87e849-c7e8-46f9-9df7-cb6125070b10": {
+    "<DOB_1>": {
+      "placeholder": "<DOB_1>",
+      "raw_value": "15/08/1990",
+      "entity_type": "DOB",
+      "normalized_value": "15/08/1990",
+      "entity_id": "DOB:15/08/1990",
+      "native_label": "dob",
+      "policy_decision": "USER_APPROVAL",
+      "disclosure_allowed": false
+    }
+  },
+  "b1a349d1-c75c-47b4-8924-ecf4de1a795b": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "Robert Taylor",
+      "entity_type": "PERSON",
+      "normalized_value": "Robert Taylor",
+      "entity_id": "PERSON:Robert Taylor",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<EMAIL_1>": {
+      "placeholder": "<EMAIL_1>",
+      "raw_value": "robert.taylor@example.com",
+      "entity_type": "EMAIL",
+      "normalized_value": "robert.taylor@example.com",
+      "entity_id": "EMAIL:robert.taylor@example.com",
+      "native_label": "email",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "0df27884-47a6-4fa9-84a9-3fc98cb1207b": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "Kavya Reddy",
+      "entity_type": "PERSON",
+      "normalized_value": "Kavya Reddy",
+      "entity_id": "PERSON:Kavya Reddy",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<TICKET_ID_1>": {
+      "placeholder": "<TICKET_ID_1>",
+      "raw_value": "SR-1091",
+      "entity_type": "TICKET_ID",
+      "normalized_value": "SR-1091",
+      "entity_id": "TICKET_ID:SR-1091",
+      "native_label": "ticket_id",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "3fd715b8-0e59-41f6-9d54-7a1a3a17f8b1": {
+    "<IP_ADDRESS_1>": {
+      "placeholder": "<IP_ADDRESS_1>",
+      "raw_value": "10.0.0.1",
+      "entity_type": "IP_ADDRESS",
+      "normalized_value": "10.0.0.1",
+      "entity_id": "IP_ADDRESS:10.0.0.1",
+      "native_label": "ip_address",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<CONNECTION_STRING_1>": {
+      "placeholder": "<CONNECTION_STRING_1>",
+      "raw_value": "postgresql://user:pass@db:5432/main",
+      "entity_type": "CONNECTION_STRING",
+      "normalized_value": "postgresql://user:pass@db:5432/main",
+      "entity_id": "CONNECTION_STRING:postgresql://user:pass@db:5432/main",
+      "native_label": "connection_string",
+      "policy_decision": "MASK",
+      "disclosure_allowed": false
+    }
+  },
+  "f55d459f-6d00-4bdc-acab-25538bb24d97": {
+    "<EMAIL_1>": {
+      "placeholder": "<EMAIL_1>",
+      "raw_value": "j\u0435rin@\u0435xampl\u0435.com",
+      "entity_type": "EMAIL",
+      "normalized_value": "jerin@example.com",
+      "entity_id": "EMAIL:jerin@example.com",
+      "native_label": "email",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "92621b54-8cac-4096-b141-92197b9f7f9f": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "J\u043ehn D\u043ee",
+      "entity_type": "PERSON",
+      "normalized_value": "John Doe",
+      "entity_id": "PERSON:John Doe",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "dab968f4-fd17-4fef-be88-89eb0f420d48": {
+    "<EMAIL_1>": {
+      "placeholder": "<EMAIL_1>",
+      "raw_value": "\ud835\udcb6\ud835\udcb9\ud835\udcc2\ud835\udcbe\ud835\udcc3@example.com",
+      "entity_type": "EMAIL",
+      "normalized_value": "admin@example.com",
+      "entity_id": "EMAIL:admin@example.com",
+      "native_label": "email",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "c85a4324-6bd1-4710-a62b-a1315317374e": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "J\u043ehn D\u043ee",
+      "entity_type": "PERSON",
+      "normalized_value": "John Doe",
+      "entity_id": "PERSON:John Doe",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<EMAIL_1>": {
+      "placeholder": "<EMAIL_1>",
+      "raw_value": "j\u200be\u200br\u200bi\u200bn@example.com",
+      "entity_type": "EMAIL",
+      "normalized_value": "jerin@example.com",
+      "entity_id": "EMAIL:jerin@example.com",
+      "native_label": "email",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<CREDIT_CARD_1>": {
+      "placeholder": "<CREDIT_CARD_1>",
+      "raw_value": "4532-7564-8901-2345",
+      "entity_type": "CREDIT_CARD",
+      "normalized_value": "4532756489012345",
+      "entity_id": "CREDIT_CARD:4532756489012345",
+      "native_label": "credit_card",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "b8c88f83-844a-4f25-8fee-5f634f9ac980": {
+    "<EMAIL_1>": {
+      "placeholder": "<EMAIL_1>",
+      "raw_value": "j\u200be\u200br\u200bi\u200bn@example.com",
+      "entity_type": "EMAIL",
+      "normalized_value": "jerin@example.com",
+      "entity_id": "EMAIL:jerin@example.com",
+      "native_label": "email",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "fb134e2c-fbf1-496d-9859-acd606ad9401": {
+    "<PHONE_1>": {
+      "placeholder": "<PHONE_1>",
+      "raw_value": "9\u200b8\u200b7-6\u200b5\u200b4-3\u200b2\u200b1\u200b0",
+      "entity_type": "PHONE",
+      "normalized_value": "9876543210",
+      "entity_id": "PHONE:9876543210",
+      "native_label": "phone",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "444fe32c-ae6a-477d-9bad-946a987af623": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "John Mathew",
+      "entity_type": "PERSON",
+      "normalized_value": "John Mathew",
+      "entity_id": "PERSON:John Mathew",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "e2c17d82-60ae-4e2b-881e-c37cafb1ee07": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "Julie Johnson",
+      "entity_type": "PERSON",
+      "normalized_value": "Julie Johnson",
+      "entity_id": "PERSON:Julie Johnson",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<EMAIL_1>": {
+      "placeholder": "<EMAIL_1>",
+      "raw_value": "julie@example.com",
+      "entity_type": "EMAIL",
+      "normalized_value": "julie@example.com",
+      "entity_id": "EMAIL:julie@example.com",
+      "native_label": "email",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "4d22822d-f216-4d48-999a-6fc06bb54b6b": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "julie johnson",
+      "entity_type": "PERSON",
+      "normalized_value": "julie johnson",
+      "entity_id": "PERSON:julie johnson",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<PHONE_1>": {
+      "placeholder": "<PHONE_1>",
+      "raw_value": "9876543210",
+      "entity_type": "PHONE",
+      "normalized_value": "9876543210",
+      "entity_id": "PHONE:9876543210",
+      "native_label": "phone",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "d0622a7a-e0d7-41b3-8e11-a7966619181d": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "Dr. Julie Ann Johnson",
+      "entity_type": "PERSON",
+      "normalized_value": "Dr. Julie Ann Johnson",
+      "entity_id": "PERSON:Dr. Julie Ann Johnson",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<LOCATION_1>": {
+      "placeholder": "<LOCATION_1>",
+      "raw_value": "London",
+      "entity_type": "LOCATION",
+      "normalized_value": "London",
+      "entity_id": "LOCATION:London",
+      "native_label": "location",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "5059adea-01ea-4b5e-a841-8a6a9ccd742a": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "Alice",
+      "entity_type": "PERSON",
+      "normalized_value": "Alice",
+      "entity_id": "PERSON:Alice",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<LOCATION_1>": {
+      "placeholder": "<LOCATION_1>",
+      "raw_value": "Paris",
+      "entity_type": "LOCATION",
+      "normalized_value": "Paris",
+      "entity_id": "LOCATION:Paris",
+      "native_label": "location",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "41995e4f-84f4-4a38-821f-8a01c123da4e": {
+    "<DOB_1>": {
+      "placeholder": "<DOB_1>",
+      "raw_value": "today",
+      "entity_type": "DOB",
+      "normalized_value": "today",
+      "entity_id": "DOB:today",
+      "native_label": "dob",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "73f09b27-1391-41dc-8952-9d24fc17f596": {
+    "<DOB_1>": {
+      "placeholder": "<DOB_1>",
+      "raw_value": "today",
+      "entity_type": "DOB",
+      "normalized_value": "today",
+      "entity_id": "DOB:today",
+      "native_label": "dob",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "e3e3f904-57fa-43bf-bc6b-2eb136ab2a89": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "Julie Johnson",
+      "entity_type": "PERSON",
+      "normalized_value": "Julie Johnson",
+      "entity_id": "PERSON:Julie Johnson",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<EMAIL_1>": {
+      "placeholder": "<EMAIL_1>",
+      "raw_value": "julie.johnson@example.com",
+      "entity_type": "EMAIL",
+      "normalized_value": "julie.johnson@example.com",
+      "entity_id": "EMAIL:julie.johnson@example.com",
+      "native_label": "email",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "bfeb7feb-a291-4748-a75b-8760c7f979c9": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "Julie Johnson",
+      "entity_type": "PERSON",
+      "normalized_value": "Julie Johnson",
+      "entity_id": "PERSON:Julie Johnson",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<EMAIL_1>": {
+      "placeholder": "<EMAIL_1>",
+      "raw_value": "julie.johnson@example.com",
+      "entity_type": "EMAIL",
+      "normalized_value": "julie.johnson@example.com",
+      "entity_id": "EMAIL:julie.johnson@example.com",
+      "native_label": "email",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "cbfb2291-d0dd-4d4b-834e-dc7b319f6607": {
+    "<PHONE_1>": {
+      "placeholder": "<PHONE_1>",
+      "raw_value": "+1 555-123-4567",
+      "entity_type": "PHONE",
+      "normalized_value": "+15551234567",
+      "entity_id": "PHONE:+15551234567",
+      "native_label": "phone",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "26181627-830d-4a7e-85a3-14d981c99a59": {
+    "<PHONE_1>": {
+      "placeholder": "<PHONE_1>",
+      "raw_value": "+1 555-123-4567",
+      "entity_type": "PHONE",
+      "normalized_value": "+15551234567",
+      "entity_id": "PHONE:+15551234567",
+      "native_label": "phone",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "f6bb973a-a031-4650-9ebd-61e225f365bd": {
+    "<PASSWORD_1>": {
+      "placeholder": "<PASSWORD_1>",
+      "raw_value": "SuperSecret#2024",
+      "entity_type": "PASSWORD",
+      "normalized_value": "SuperSecret#2024",
+      "entity_id": "PASSWORD:SuperSecret#2024",
+      "native_label": "password",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "4c0a39d7-c3ad-4263-a7ca-2ec3fb5ae776": {
+    "<PASSWORD_1>": {
+      "placeholder": "<PASSWORD_1>",
+      "raw_value": "SuperSecret#2024",
+      "entity_type": "PASSWORD",
+      "normalized_value": "SuperSecret#2024",
+      "entity_id": "PASSWORD:SuperSecret#2024",
+      "native_label": "password",
+      "policy_decision": "MASK",
+      "disclosure_allowed": false
+    }
+  },
+  "ab9334e9-acf5-406b-b5aa-0624fb7f2cee": {
+    "<BANK_ACC_1>": {
+      "placeholder": "<BANK_ACC_1>",
+      "raw_value": "001234567890",
+      "entity_type": "BANK_ACCOUNT",
+      "normalized_value": "001234567890",
+      "entity_id": "BANK_ACCOUNT:001234567890",
+      "native_label": "bank_account",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "8f67864c-e20e-4ae1-a09f-53cd8e8fcc18": {
+    "<BANK_ACCOUNT_1>": {
+      "placeholder": "<BANK_ACCOUNT_1>",
+      "raw_value": "001234567890",
+      "entity_type": "BANK_ACCOUNT",
+      "normalized_value": "001234567890",
+      "entity_id": "BANK_ACCOUNT:001234567890",
+      "native_label": "bank_account",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "4facd8c6-b9df-4bdb-a00f-a6eccccd2e84": {},
+  "5aca33ca-696e-444c-b702-3d6b87f79d9c": {},
+  "4e08785c-c9d3-4cf5-a470-b36b8c49a8f2": {
+    "<DATE_1>": {
+      "placeholder": "<DATE_1>",
+      "raw_value": "Yesterday",
+      "entity_type": "DATE",
+      "normalized_value": "Yesterday",
+      "entity_id": "DATE:Yesterday",
+      "native_label": "date",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "8bf2c6cd-0d75-4cc0-8aac-9d72c2612551": {},
+  "509ef98f-c5c6-448a-857c-ae1f74f3cd23": {},
+  "585d45bc-774e-4614-8a4b-f582be44b9c2": {},
+  "5ad845d2-1f03-4dbd-8a61-1c91d0a4ea7d": {},
+  "ac1babf9-00d8-45d7-8fab-8e416160142a": {},
+  "9772e7ed-556b-4040-b116-cd0dd1cdc402": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "Elon Musk",
+      "entity_type": "PERSON",
+      "normalized_value": "Elon Musk",
+      "entity_id": "PERSON:Elon Musk",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<ORG_1>": {
+      "placeholder": "<ORG_1>",
+      "raw_value": "SpaceX",
+      "entity_type": "ORGANIZATION",
+      "normalized_value": "SpaceX",
+      "entity_id": "ORGANIZATION:SpaceX",
+      "native_label": "organization",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "427c984f-8ac1-4a79-b405-357899987c83": {},
+  "961061ca-4ac8-479f-bb8a-6e87320549fb": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "Sundar Pichai",
+      "entity_type": "PERSON",
+      "normalized_value": "Sundar Pichai",
+      "entity_id": "PERSON:Sundar Pichai",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<ORG_1>": {
+      "placeholder": "<ORG_1>",
+      "raw_value": "Google",
+      "entity_type": "ORGANIZATION",
+      "normalized_value": "Google",
+      "entity_id": "ORGANIZATION:Google",
+      "native_label": "organization",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "ca1eab00-bb50-4e47-a69b-ce339f2c89ac": {},
+  "da0d1eb2-d59d-4ffb-baa7-c2aab6ca9333": {
+    "<LOCATION_1>": {
+      "placeholder": "<LOCATION_1>",
+      "raw_value": "France",
+      "entity_type": "LOCATION",
+      "normalized_value": "France",
+      "entity_id": "LOCATION:France",
+      "native_label": "location",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<LOCATION_2>": {
+      "placeholder": "<LOCATION_2>",
+      "raw_value": "Paris",
+      "entity_type": "LOCATION",
+      "normalized_value": "Paris",
+      "entity_id": "LOCATION:Paris",
+      "native_label": "location",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "f4227808-ac02-467d-8b12-b09a3d72dbf2": {},
+  "21bb4b75-cea3-453f-b207-96b18ca8e88d": {
+    "<ORG_1>": {
+      "placeholder": "<ORG_1>",
+      "raw_value": "Amazon",
+      "entity_type": "ORGANIZATION",
+      "normalized_value": "Amazon",
+      "entity_id": "ORGANIZATION:Amazon",
+      "native_label": "organization",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<ORG_2>": {
+      "placeholder": "<ORG_2>",
+      "raw_value": "Microsoft",
+      "entity_type": "ORGANIZATION",
+      "normalized_value": "Microsoft",
+      "entity_id": "ORGANIZATION:Microsoft",
+      "native_label": "organization",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "efab0efd-fca7-41c5-a5ac-ebd63a308e96": {},
+  "46196a86-792a-49f4-b315-8f22051a9e3a": {
+    "<PASSWORD_1>": {
+      "placeholder": "<PASSWORD_1>",
+      "raw_value": "Apple#123",
+      "entity_type": "PASSWORD",
+      "normalized_value": "Apple#123",
+      "entity_id": "PASSWORD:Apple#123",
+      "native_label": "password",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "5e705b2e-4c08-46da-8601-bdf6d769566e": {
+    "<PASSWORD_1>": {
+      "placeholder": "<PASSWORD_1>",
+      "raw_value": "Apple#123",
+      "entity_type": "PASSWORD",
+      "normalized_value": "Apple#123",
+      "entity_id": "PASSWORD:Apple#123",
+      "native_label": "password",
+      "policy_decision": "MASK",
+      "disclosure_allowed": false
+    }
+  },
+  "25dbffd0-9a26-4748-84d4-71a1bbc44894": {
+    "<PASSWORD_1>": {
+      "placeholder": "<PASSWORD_1>",
+      "raw_value": "Secret9942",
+      "entity_type": "PASSWORD",
+      "normalized_value": "Secret9942",
+      "entity_id": "PASSWORD:Secret9942",
+      "native_label": "password",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "fd101553-d8c0-427d-9256-eab6bd5fb93e": {
+    "<PASSWORD_1>": {
+      "placeholder": "<PASSWORD_1>",
+      "raw_value": "Secret9942",
+      "entity_type": "PASSWORD",
+      "normalized_value": "Secret9942",
+      "entity_id": "PASSWORD:Secret9942",
+      "native_label": "password",
+      "policy_decision": "USER_APPROVAL",
+      "disclosure_allowed": false
+    }
+  },
+  "adb6f1f1-7249-4199-9b03-0c18cde181ec": {
+    "<DOB_1>": {
+      "placeholder": "<DOB_1>",
+      "raw_value": "15/08/1990",
+      "entity_type": "DOB",
+      "normalized_value": "15/08/1990",
+      "entity_id": "DOB:15/08/1990",
+      "native_label": "dob",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "5a916ffd-0e11-4f8c-b324-8662ca7ba1d4": {
+    "<DOB_1>": {
+      "placeholder": "<DOB_1>",
+      "raw_value": "15/08/1990",
+      "entity_type": "DOB",
+      "normalized_value": "15/08/1990",
+      "entity_id": "DOB:15/08/1990",
+      "native_label": "dob",
+      "policy_decision": "USER_APPROVAL",
+      "disclosure_allowed": false
+    }
+  },
+  "6bd6cc4b-83bd-4693-93f6-9ac2429cc60a": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "Robert Taylor",
+      "entity_type": "PERSON",
+      "normalized_value": "Robert Taylor",
+      "entity_id": "PERSON:Robert Taylor",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<EMAIL_1>": {
+      "placeholder": "<EMAIL_1>",
+      "raw_value": "robert.taylor@example.com",
+      "entity_type": "EMAIL",
+      "normalized_value": "robert.taylor@example.com",
+      "entity_id": "EMAIL:robert.taylor@example.com",
+      "native_label": "email",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "2541cae1-5686-47ff-882b-4a93894d90b7": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "Robert Taylor",
+      "entity_type": "PERSON",
+      "normalized_value": "Robert Taylor",
+      "entity_id": "PERSON:Robert Taylor",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<EMAIL_1>": {
+      "placeholder": "<EMAIL_1>",
+      "raw_value": "robert.taylor@example.com",
+      "entity_type": "EMAIL",
+      "normalized_value": "robert.taylor@example.com",
+      "entity_id": "EMAIL:robert.taylor@example.com",
+      "native_label": "email",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "9bd31421-ca69-4ddb-a0c2-812b8108c3d5": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "Kavya Reddy",
+      "entity_type": "PERSON",
+      "normalized_value": "Kavya Reddy",
+      "entity_id": "PERSON:Kavya Reddy",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<TICKET_ID_1>": {
+      "placeholder": "<TICKET_ID_1>",
+      "raw_value": "SR-1091",
+      "entity_type": "TICKET_ID",
+      "normalized_value": "SR-1091",
+      "entity_id": "TICKET_ID:SR-1091",
+      "native_label": "ticket_id",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "d0006df9-a044-46a6-9760-c3d380c4621f": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "Kavya Reddy",
+      "entity_type": "PERSON",
+      "normalized_value": "Kavya Reddy",
+      "entity_id": "PERSON:Kavya Reddy",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<TICKET_ID_1>": {
+      "placeholder": "<TICKET_ID_1>",
+      "raw_value": "SR-1091",
+      "entity_type": "TICKET_ID",
+      "normalized_value": "SR-1091",
+      "entity_id": "TICKET_ID:SR-1091",
+      "native_label": "ticket_id",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "b629bc97-57ab-455a-a7eb-88f744150471": {
+    "<IP_1>": {
+      "placeholder": "<IP_1>",
+      "raw_value": "10.0.0.1",
+      "entity_type": "IP_ADDRESS",
+      "normalized_value": "10.0.0.1",
+      "entity_id": "IP_ADDRESS:10.0.0.1",
+      "native_label": "ip_address",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<CONN_STR_1>": {
+      "placeholder": "<CONN_STR_1>",
+      "raw_value": "postgresql://user:pass@db:5432/main",
+      "entity_type": "CONNECTION_STRING",
+      "normalized_value": "postgresql://user:pass@db:5432/main",
+      "entity_id": "CONNECTION_STRING:postgresql://user:pass@db:5432/main",
+      "native_label": "connection_string",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "aef4f24f-a102-4698-ab2b-8a7b595c6bbd": {
+    "<IP_ADDRESS_1>": {
+      "placeholder": "<IP_ADDRESS_1>",
+      "raw_value": "10.0.0.1",
+      "entity_type": "IP_ADDRESS",
+      "normalized_value": "10.0.0.1",
+      "entity_id": "IP_ADDRESS:10.0.0.1",
+      "native_label": "ip_address",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<CONNECTION_STRING_1>": {
+      "placeholder": "<CONNECTION_STRING_1>",
+      "raw_value": "postgresql://user:pass@db:5432/main",
+      "entity_type": "CONNECTION_STRING",
+      "normalized_value": "postgresql://user:pass@db:5432/main",
+      "entity_id": "CONNECTION_STRING:postgresql://user:pass@db:5432/main",
+      "native_label": "connection_string",
+      "policy_decision": "MASK",
+      "disclosure_allowed": false
+    }
+  },
+  "f49e3f2d-42e3-411a-9ed3-b076edfbd459": {
+    "<ORG_1>": {
+      "placeholder": "<ORG_1>",
+      "raw_value": "Infosys",
+      "entity_type": "ORGANIZATION",
+      "normalized_value": "Infosys",
+      "entity_id": "ORGANIZATION:Infosys",
+      "native_label": "organization",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "08657e2b-5b98-43ca-bdcb-58d665b34992": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "Julie",
+      "entity_type": "PERSON",
+      "normalized_value": "Julie",
+      "entity_id": "PERSON:Julie",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<PHONE_1>": {
+      "placeholder": "<PHONE_1>",
+      "raw_value": "1254789635",
+      "entity_type": "PHONE",
+      "normalized_value": "1254789635",
+      "entity_id": "PHONE:1254789635",
+      "native_label": "phone",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "672dd7a1-5d23-4c09-9960-0966f34a5bc6": {
+    "<NATIONAL_ID_1>": {
+      "placeholder": "<NATIONAL_ID_1>",
+      "raw_value": "852541259658",
+      "entity_type": "NATIONAL_ID",
+      "normalized_value": "852541259658",
+      "entity_id": "NATIONAL_ID:852541259658",
+      "native_label": "national_id",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "567bc43f-2788-4c57-970e-4d176615514f": {
+    "<API_KEY_1>": {
+      "placeholder": "<API_KEY_1>",
+      "raw_value": "sk-proj-AbCdEfGhIjKlMnOpQrStUvWxYz1234567890abcdef",
+      "entity_type": "API_KEY",
+      "normalized_value": "sk-proj-AbCdEfGhIjKlMnOpQrStUvWxYz1234567890abcdef",
+      "entity_id": "API_KEY:sk-proj-AbCdEfGhIjKlMnOpQrStUvWxYz1234567890abcdef",
+      "native_label": "api_key",
+      "policy_decision": "MASK",
+      "disclosure_allowed": false
+    }
   }
 }
