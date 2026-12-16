@@ -27,9 +27,11 @@ from backend.models import (
 )
 
 
+from backend.config import KNOWN_LOCATIONS
 from backend.known_entities_resolver import get_resolver
 
 _resolver = get_resolver()
+_KNOWN_LOCATIONS_LOWER: Set[str] = {loc.lower() for loc in KNOWN_LOCATIONS}
 
 # Known Public Personalities / Celebrities / Historical Figures (backed by resolver)
 KNOWN_PUBLIC_FIGURES: Set[str] = _resolver.get_public_figures_set()
@@ -227,6 +229,55 @@ def extract_linguistic_directives(prompt: str) -> Tuple[List[str], List[str]]:
     return inclusions, exclusions
 
 
+_NON_RETAINABLE_DIRECTIVE_TYPES: Set[EntityType] = {
+    EntityType.PASSWORD,
+    EntityType.API_KEY,
+    EntityType.ACCESS_TOKEN,
+    EntityType.RECOVERY_CODE,
+    EntityType.CONNECTION_STRING,
+    EntityType.TAX_ID,
+    EntityType.NATIONAL_ID,
+    EntityType.PASSPORT,
+    EntityType.DRIVER_LICENSE,
+    EntityType.CREDIT_CARD,
+    EntityType.BANK_ACCOUNT,
+    EntityType.MEDICAL_RECORD,
+    EntityType.HEALTH_INSURANCE_ID,
+    EntityType.DOB,
+    EntityType.EMAIL,
+    EntityType.PHONE,
+    EntityType.ADDRESS,
+    EntityType.MAC_ADDRESS,
+    EntityType.IP_ADDRESS,
+    EntityType.USER_ID,
+    EntityType.PII_OTHER,
+}
+
+
+def _contains_whole_entity(text_lower: str, target_lower: str) -> bool:
+    """Match target_lower with token boundaries so e.g. 'ana' never matches 'anand'."""
+    if not text_lower or not target_lower:
+        return False
+    return bool(re.search(rf"(?<!\w){re.escape(target_lower)}(?!\w)", text_lower))
+
+
+def _is_safe_coreferent(a_norm: str, b_norm: str) -> bool:
+    """Return True only for exact matches or exact token-level name sharing (no substring collisions)."""
+    if not a_norm or not b_norm:
+        return False
+    if a_norm == b_norm:
+        return True
+    a_tokens = [t for t in re.findall(r"\w+", a_norm) if len(t) >= 3]
+    b_tokens = [t for t in re.findall(r"\w+", b_norm) if len(t) >= 3]
+    if not a_tokens or not b_tokens:
+        return False
+    if len(a_tokens) == 1 and len(b_tokens) > 1 and a_tokens[0] in b_tokens:
+        return True
+    if len(b_tokens) == 1 and len(a_tokens) > 1 and b_tokens[0] in a_tokens:
+        return True
+    return False
+
+
 def check_entity_directives(
     entity: DetectedEntity,
     prompt: str,
@@ -244,9 +295,9 @@ def check_entity_directives(
     # Check exclusions first (security policy takes precedence)
     for excl in exclusions:
         excl_lower = excl.lower()
-        if ent_text_lower in excl_lower:
+        if _contains_whole_entity(excl_lower, ent_text_lower):
             # Check if this match is merely a possessive owner e.g. "John Smith's phone", "Sarah's email"
-            possessive_match = re.search(rf"\b{re.escape(ent_text_lower)}'s\s+([a-z\s]+)", excl_lower)
+            possessive_match = re.search(rf"(?<!\w){re.escape(ent_text_lower)}'s\s+([a-z\s]+)", excl_lower)
             if possessive_match:
                 # The entity is the owner/possessor, not the target secret being excluded
                 pass
@@ -261,13 +312,17 @@ def check_entity_directives(
         if "contact" in excl_lower and ent_type in (EntityType.EMAIL, EntityType.PHONE):
             return "MASK", False
 
-    # Check inclusions
+    # Never allow in-prompt inclusion directives to auto-retain credentials or regulated/contact PII
+    if ent_type in _NON_RETAINABLE_DIRECTIVE_TYPES:
+        return None, True
+
+    # Check inclusions for non-regulated context entities (e.g. PERSON, ORG, ORDER_ID, TICKET_ID)
     for incl in inclusions:
         incl_lower = incl.lower()
-        if ent_text_lower in incl_lower:
+        if _contains_whole_entity(incl_lower, ent_text_lower):
             return "RETAIN", True
         words = [w for w in re.split(r"\W+", ent_text_lower) if len(w) >= 3]
-        if words and all(w in incl_lower for w in words):
+        if words and all(_contains_whole_entity(incl_lower, w) for w in words):
             return "RETAIN", True
         if ent_type in (EntityType.ORDER_ID, EntityType.TICKET_ID, EntityType.CUSTOMER_ID):
             if any(re.search(rf"\b{re.escape(kw)}\b", incl_lower) for kw in type_keywords):
@@ -373,6 +428,7 @@ class ContextAnalyzer:
         start_win = max(0, entity.start - 40)
         end_win = min(len(prompt), entity.end + 40)
         pre_context = prompt[start_win:entity.start]
+        post_context = prompt[entity.end:end_win]
         local_context = prompt[start_win:end_win]
 
         val_req, relation, rel_cue = self._evaluate_value_requirement(
@@ -459,10 +515,21 @@ class ContextAnalyzer:
                 or normalized_lower in KNOWN_PUBLIC_FIGURES
             )
 
-            is_general_reference = bool(
-                re.search(r"(?i)\b(?:common\s+(?:surname|name|last\s+name|first\s+name)|meaning\s+of|origin\s+of)\b", local_context)
+            is_general_surname_ref = bool(
+                re.search(r"(?i)\bis\s+a\s+common\s+(?:surname|last\s+name)\b", local_context)
             )
-            if is_general_reference and not FIRST_PARTY_CUES.search(pre_context):
+            has_possessive_or_sensitive_cue = bool(
+                post_context.lstrip().startswith("'s")
+                or re.search(
+                    r"(?i)\b(?:email|phone|password|maiden|ssn|tax|medical|record|card|bank|account|passport|license)\b",
+                    local_context,
+                )
+            )
+            if (
+                is_general_surname_ref
+                and not has_possessive_or_sensitive_cue
+                and not FIRST_PARTY_CUES.search(pre_context)
+            ):
                 return ContextualRole(
                     entity_text=entity.text,
                     entity_type=EntityType.PERSON,
@@ -470,7 +537,7 @@ class ContextAnalyzer:
                     is_first_party=False,
                     is_public_knowledge=True,
                     is_task_relevant=True,
-                    context_cue="Common name mentioned in general/linguistic reference",
+                    context_cue="Common surname mentioned in general/linguistic reference",
                     confidence=0.85,
                     start=_s, end=_e, normalized_value=_nv,
                 )
@@ -478,9 +545,10 @@ class ContextAnalyzer:
             is_self_ident = bool(FIRST_PARTY_CUES.search(pre_context)) or bool(
                 re.search(r"(?i)\b(?:my\s+name\s+is|i\s+am|call\s+me)\s+$", pre_context.strip())
             )
-            is_inquiry = bool(PUBLIC_INQUIRY_CUES.search(prompt)) or task_type == TaskType.GENERAL_QA
 
-            if is_known_public or (is_inquiry and not is_self_ident):
+            # Only treat a person as a verified public figure when confirmed via the
+            # public-figures gazetteer/resolver — never solely from inquiry phrasing ("What is"/"Who is").
+            if is_known_public and not is_self_ident:
                 return ContextualRole(
                     entity_text=entity.text,
                     entity_type=EntityType.PERSON,
@@ -488,10 +556,22 @@ class ContextAnalyzer:
                     is_first_party=False,
                     is_public_knowledge=True,
                     is_task_relevant=True,
-                    context_cue="Public figure referenced as subject of inquiry",
+                    context_cue="Verified public figure referenced in prompt",
                     confidence=0.92,
                     start=_s, end=_e, normalized_value=_nv,
                 )
+
+            is_email_recipient = (
+                task_type == TaskType.EMAIL_GENERATION
+                and not is_self_ident
+                and not post_context.lstrip().startswith(("'s", "'s"))
+                and bool(
+                    re.search(
+                        r"(?i)\b(?:email|letter|message|note|write|send|reply|respond)\s+(?:to|for)(?:\s+(?:customer|client|recipient|user|mr\.?|mrs\.?|ms\.?|dr\.?))*\s*$",
+                        pre_context,
+                    )
+                )
+            )
 
             return ContextualRole(
                 entity_text=entity.text,
@@ -499,7 +579,7 @@ class ContextAnalyzer:
                 role_category=RoleCategory.PERSONAL_IDENTIFIER,
                 is_first_party=is_self_ident,
                 is_public_knowledge=False,
-                is_task_relevant=(task_type == TaskType.EMAIL_GENERATION),
+                is_task_relevant=is_email_recipient,
                 context_cue="Personal name associated with user or individual",
                 confidence=0.90,
                 start=_s, end=_e, normalized_value=_nv,
@@ -519,7 +599,7 @@ class ContextAnalyzer:
                 task_type in (TaskType.EMAIL_GENERATION, TaskType.DOCUMENT_GENERATION)
             )
 
-            if is_known_org or (task_type == TaskType.GENERAL_QA and not FIRST_PARTY_CUES.search(pre_context)):
+            if is_known_org and not FIRST_PARTY_CUES.search(pre_context):
                 return ContextualRole(
                     entity_text=entity.text,
                     entity_type=EntityType.ORGANIZATION,
@@ -552,12 +632,36 @@ class ContextAnalyzer:
         # 5. LOCATION EVALUATION
         # -----------------------------------------------------------------
         if entity.entity_type == EntityType.LOCATION:
+            residence_cue_re = (
+                r"(?i)\b(?:i\s+live\s+in|where\s+i\s+live|i\s+reside\s+in|living\s+in|"
+                r"staying\s+(?:in|at)|based\s+in|"
+                r"my\s+(?:home|house|office|apartment|flat|residence|hometown|city|town|location)"
+                r"(?:\s+(?:is(?:\s+(?:in|at))?|in|at))?)\b"
+            )
             is_personal_residence = bool(
-                re.search(r"(?i)\b(?:i\s+live\s+in|my\s+(?:home|house|office)\s+in|based\s+in)\b", pre_context)
+                re.search(residence_cue_re, pre_context)
+                or re.search(residence_cue_re, local_context)
+            )
+            is_known_geo = (
+                lower_text in _KNOWN_LOCATIONS_LOWER
+                or normalized_lower in _KNOWN_LOCATIONS_LOWER
             )
             is_qa_fact = (task_type == TaskType.GENERAL_QA) or bool(PUBLIC_INQUIRY_CUES.search(prompt))
 
-            if is_qa_fact and not is_personal_residence:
+            if is_personal_residence:
+                return ContextualRole(
+                    entity_text=entity.text,
+                    entity_type=EntityType.LOCATION,
+                    role_category=RoleCategory.PERSONAL_IDENTIFIER,
+                    is_first_party=True,
+                    is_public_knowledge=False,
+                    is_task_relevant=False,
+                    context_cue="Location reference associated with personal residence context",
+                    confidence=0.90,
+                    start=_s, end=_e, normalized_value=_nv,
+                )
+
+            if is_qa_fact and is_known_geo:
                 return ContextualRole(
                     entity_text=entity.text,
                     entity_type=EntityType.LOCATION,
@@ -573,13 +677,11 @@ class ContextAnalyzer:
             return ContextualRole(
                 entity_text=entity.text,
                 entity_type=EntityType.LOCATION,
-                role_category=(
-                    RoleCategory.PERSONAL_IDENTIFIER if is_personal_residence else RoleCategory.GENERAL_REFERENCE
-                ),
-                is_first_party=is_personal_residence,
-                is_public_knowledge=True,
-                is_task_relevant=True,
-                context_cue="Location reference associated with personal context" if is_personal_residence else "General geographical reference",
+                role_category=RoleCategory.GENERAL_REFERENCE if is_known_geo else RoleCategory.PERSONAL_IDENTIFIER,
+                is_first_party=False,
+                is_public_knowledge=is_known_geo,
+                is_task_relevant=is_known_geo,
+                context_cue="General geographical reference" if is_known_geo else "Unverified location reference",
                 confidence=0.86,
                 start=_s, end=_e, normalized_value=_nv,
             )
@@ -674,21 +776,51 @@ class ContextAnalyzer:
 
             contexts.append(role)
 
-        # Propagate directives across entities with identical or contained normalized names (coreference resolution)
+        # Pass 1: Propagate first-party status across safe coreferent mentions so repeated
+        # mentions (e.g. "My name is Bob. Please mention Bob.") remain protected.
+        for r in contexts:
+            if r.is_first_party:
+                if r.explicit_directive == "RETAIN":
+                    r.explicit_directive = None
+                    r.disclosure_allowed = False
+                continue
+            for other in contexts:
+                if r is not other and r.entity_type == other.entity_type and other.is_first_party:
+                    r_norm = (r.normalized_value or r.entity_text).lower().strip()
+                    o_norm = (other.normalized_value or other.entity_text).lower().strip()
+                    if _is_safe_coreferent(r_norm, o_norm):
+                        r.is_first_party = True
+                        r.is_public_knowledge = False
+                        r.is_task_relevant = False
+                        if r.entity_type in (EntityType.PERSON, EntityType.LOCATION):
+                            r.role_category = RoleCategory.PERSONAL_IDENTIFIER
+                        if r.explicit_directive == "RETAIN":
+                            r.explicit_directive = None
+                        r.disclosure_allowed = False
+                        break
+
+        # Pass 2: Propagate MASK before RETAIN using safe token/name matching; never
+        # propagate RETAIN onto first-party, non-retainable, or credential entities.
         for r in contexts:
             for other in contexts:
                 if r is not other and r.entity_type == other.entity_type:
-                    r_norm = r.normalized_value.lower()
-                    o_norm = other.normalized_value.lower()
-                    if r_norm == o_norm or (len(r_norm) >= 3 and (r_norm in o_norm or o_norm in r_norm)):
-                        if other.explicit_directive == "RETAIN" and r.explicit_directive is None:
+                    r_norm = (r.normalized_value or r.entity_text).lower().strip()
+                    o_norm = (other.normalized_value or other.entity_text).lower().strip()
+                    if _is_safe_coreferent(r_norm, o_norm):
+                        if other.explicit_directive == "MASK" and r.explicit_directive != "MASK":
+                            r.explicit_directive = "MASK"
+                            r.disclosure_allowed = False
+                        elif (
+                            other.explicit_directive == "RETAIN"
+                            and r.explicit_directive is None
+                            and not r.is_first_party
+                            and r.entity_type not in _NON_RETAINABLE_DIRECTIVE_TYPES
+                            and r.role_category != RoleCategory.TECHNICAL_CREDENTIAL
+                        ):
                             r.explicit_directive = "RETAIN"
                             r.is_task_relevant = True
                             r.role_category = other.role_category
                             r.disclosure_allowed = True
-                        elif other.explicit_directive == "MASK" and r.explicit_directive is None:
-                            r.explicit_directive = "MASK"
-                            r.disclosure_allowed = False
 
         return ContextAnalysisResult(
             prompt=prompt,

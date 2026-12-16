@@ -25,14 +25,13 @@
     "activeTab"
   ],
   "host_permissions": [
-    "http://127.0.0.1:8000/*",
-    "http://localhost:8000/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*",
     "https://chatgpt.com/*",
     "https://chat.openai.com/*",
     "https://claude.ai/*",
     "https://gemini.google.com/*",
-    "https://aistudio.google.com/*",
-    "<all_urls>"
+    "https://aistudio.google.com/*"
   ],
   "content_scripts": [
     {
@@ -42,19 +41,13 @@
         "https://claude.ai/*",
         "https://gemini.google.com/*",
         "https://aistudio.google.com/*",
-        "http://*/*",
-        "https://*/*",
+        "http://127.0.0.1/*",
+        "http://localhost/*",
         "file:///*"
       ],
       "js": ["content/content.js"],
       "css": ["content/content.css"],
       "run_at": "document_idle"
-    }
-  ],
-  "web_accessible_resources": [
-    {
-      "resources": ["icons/*", "content/*"],
-      "matches": ["<all_urls>"]
     }
   ]
 }

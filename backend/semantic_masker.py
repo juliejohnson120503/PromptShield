@@ -60,10 +60,11 @@ DESIGN PRINCIPLES
 """
 
 import logging
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 from backend.models import (
     EntityType,
+    RoleCategory,
     ApprovalRecord,
     SemanticMaskingResult,
 )
@@ -114,6 +115,97 @@ PLACEHOLDER_PREFIXES: Dict[EntityType, str] = {
 }
 
 
+# Technical credential types subject to mandatory PolicyEngine masking
+MANDATORY_CREDENTIAL_TYPES: Set[EntityType] = {
+    EntityType.PASSWORD,
+    EntityType.API_KEY,
+    EntityType.ACCESS_TOKEN,
+    EntityType.CONNECTION_STRING,
+    EntityType.RECOVERY_CODE,
+}
+
+# Regulated PII / financial / health / government ID types that must not be
+# overridden via caller approval when PolicyEngine decides MASK/REVIEW.
+REGULATED_NON_APPROVABLE_TYPES: Set[EntityType] = {
+    EntityType.CREDIT_CARD,
+    EntityType.TAX_ID,
+    EntityType.NATIONAL_ID,
+    EntityType.PASSPORT,
+    EntityType.DRIVER_LICENSE,
+    EntityType.BANK_ACCOUNT,
+    EntityType.MEDICAL_RECORD,
+    EntityType.HEALTH_INSURANCE_ID,
+}
+
+_VALID_ENTITY_TYPE_MAP: Dict[str, EntityType] = {
+    et.value.upper(): et for et in EntityType
+}
+
+
+def filter_approved_entity_ids(
+    approved_ids: Optional[Iterable[str]],
+    *,
+    block_mandatory_credentials: bool = True,
+    block_regulated_pii: bool = True,
+) -> Optional[List[str]]:
+    """
+    Centralized validation and security filtering for caller-supplied entity approval IDs.
+
+    Requirements enforced:
+    - Exact '<EntityType>:<value>' format validated against EntityType enum members.
+    - Rejects malformed strings, missing/whitespace-padded prefixes, arbitrary prefixes,
+      empty values, and raw-text fallback tokens.
+    - Strips mandatory credential types (and regulated PII types when enabled) so
+      neither API routes nor internal service callers can bypass PolicyEngine protections.
+    """
+    if approved_ids is None:
+        return None
+
+    filtered: List[str] = []
+    for raw_eid in approved_ids:
+        if not isinstance(raw_eid, str) or ":" not in raw_eid:
+            continue
+        prefix_part, value_part = raw_eid.split(":", 1)
+        # Reject whitespace-padded or malformed prefixes cleanly
+        if not prefix_part or prefix_part != prefix_part.strip():
+            continue
+        if not value_part or not value_part.strip():
+            continue
+
+        entity_type = _VALID_ENTITY_TYPE_MAP.get(prefix_part.upper())
+        if entity_type is None:
+            logger.warning("[ApprovalFilter] Rejected unknown/arbitrary approval prefix %r", prefix_part)
+            continue
+
+        if block_mandatory_credentials and entity_type in MANDATORY_CREDENTIAL_TYPES:
+            logger.warning(
+                "[ApprovalFilter] Blocked manual approval for mandatory credential type %s",
+                entity_type.value,
+            )
+            continue
+
+        if block_regulated_pii and entity_type in REGULATED_NON_APPROVABLE_TYPES:
+            logger.warning(
+                "[ApprovalFilter] Blocked manual approval for regulated PII type %s",
+                entity_type.value,
+            )
+            continue
+
+        canonical_eid = f"{entity_type.value}:{value_part}"
+        if canonical_eid not in filtered:
+            filtered.append(canonical_eid)
+
+    return filtered
+
+
+def _is_mandatory_credential(p: EntityPolicyResult) -> bool:
+    """Return True if the policy result represents a mandatory technical credential."""
+    return (
+        p.entity_type in MANDATORY_CREDENTIAL_TYPES
+        or getattr(p, "role_category", None) == RoleCategory.TECHNICAL_CREDENTIAL
+    )
+
+
 def _placeholder_prefix(entity_type: EntityType) -> str:
     return PLACEHOLDER_PREFIXES.get(entity_type, entity_type.value)
 
@@ -141,8 +233,8 @@ def _resolve_overlaps(policies: List[EntityPolicyResult]) -> List[EntityPolicyRe
             cursor = p.end
         else:
             logger.debug(
-                "[SemanticMasker] Overlap skipped: '%s' [%d:%d] overlaps cursor %d",
-                p.entity_text, p.start, p.end, cursor,
+                "[SemanticMasker] Overlap skipped: %s [%d:%d] overlaps cursor %d",
+                p.entity_type.value, p.start, p.end, cursor,
             )
     return accepted
 
@@ -197,7 +289,12 @@ class SemanticMasker:
         -------
         SemanticMaskingResult
         """
-        approved_ids: Set[str] = approved_entity_ids or set()
+        raw_approved = filter_approved_entity_ids(
+            approved_entity_ids,
+            block_mandatory_credentials=False,
+            block_regulated_pii=True,
+        )
+        approved_ids: Set[str] = set(raw_approved) if raw_approved else set()
         masked_ids: Set[str] = masked_entity_ids or set()
         sid = self._store.create_session(session_id)
 
@@ -216,8 +313,8 @@ class SemanticMasker:
         if invalid_span:
             logger.warning(
                 "[SemanticMasker] %d entities have invalid spans and are excluded "
-                "from span-based masking: %s",
-                len(invalid_span), [p.entity_text for p in invalid_span],
+                "from span-based masking (types=%s)",
+                len(invalid_span), [p.entity_type.value for p in invalid_span],
             )
 
         # -----------------------------------------------------------------
@@ -263,23 +360,43 @@ class SemanticMasker:
         approval_required: List[ApprovalRecord] = []
         approved_entities: List[ApprovalRecord] = []
         review_required:   List[ApprovalRecord] = []
-        ua_placeholder_map: Dict[str, str] = {}
+        ua_placeholder_map: Dict[int, str] = {}
+        approved_ua_indices: Set[int] = set()
+        effective_decisions: Dict[int, PolicyDecision] = {}
 
-        for p in resolved:
+        for idx, p in enumerate(resolved):
             decision = p.decision
             nv = p.normalized_value or p.entity_text
             eid = _entity_id(p.entity_type, nv)
 
-            # Check explicit user decision overrides from interactive modal / API parameters
+            # Check explicit user decision overrides only via strict typed '<TYPE>:<value>' IDs
             user_force_masked = (eid in masked_ids or p.entity_text in masked_ids)
-            user_approved = (eid in approved_ids or p.entity_text in approved_ids)
+            user_approved = (eid in approved_ids)
+            is_reg_pii = p.entity_type in REGULATED_NON_APPROVABLE_TYPES
 
             if user_force_masked:
                 effective_decision = PolicyDecision.MASK
-            elif user_approved and decision != PolicyDecision.USER_APPROVAL:
-                effective_decision = PolicyDecision.RETAIN
+            elif decision in (PolicyDecision.MASK, PolicyDecision.REVIEW):
+                # Authoritative PolicyEngine MASK/REVIEW decisions must never be overridden by caller approvals.
+                if user_approved:
+                    logger.warning(
+                        "[SemanticMasker] Blocked approval override for PolicyDecision.%s entity (%s)",
+                        decision.value,
+                        p.entity_type.value,
+                    )
+                effective_decision = decision
+            elif decision == PolicyDecision.USER_APPROVAL and is_reg_pii:
+                # Regulated financial/government/health PII cannot be released via caller approval alone.
+                if user_approved:
+                    logger.warning(
+                        "[SemanticMasker] Blocked approval override for regulated PII (%s)",
+                        p.entity_type.value,
+                    )
+                effective_decision = PolicyDecision.MASK
             else:
                 effective_decision = decision
+
+            effective_decisions[idx] = effective_decision
 
             if effective_decision == PolicyDecision.MASK:
                 ph = _get_or_create_placeholder(p)
@@ -294,19 +411,6 @@ class SemanticMasker:
                 masked_entities.append(p)
 
             elif effective_decision == PolicyDecision.RETAIN:
-                if user_approved and decision != PolicyDecision.RETAIN:
-                    ph = _get_or_create_placeholder(p)
-                    record = ApprovalRecord(
-                        entity_id=eid,
-                        entity_type=p.entity_type,
-                        entity_text=p.entity_text,
-                        normalized_value=nv,
-                        placeholder=ph,
-                        risk_score=p.risk_score,
-                        risk_level=p.risk_level.value,
-                        decision_reason=p.reason,
-                    )
-                    approved_entities.append(record)
                 retained_entities.append(p)
 
             elif effective_decision == PolicyDecision.USER_APPROVAL:
@@ -323,7 +427,7 @@ class SemanticMasker:
                 )
                 if user_approved:
                     approved_entities.append(record)
-                    ua_placeholder_map[eid] = "__APPROVED__"
+                    approved_ua_indices.add(idx)
                 else:
                     self._store.store_mapping(
                         session_id=sid, placeholder=ph,
@@ -334,7 +438,7 @@ class SemanticMasker:
                         disclosure_allowed=getattr(p, "disclosure_allowed", True),
                     )
                     approval_required.append(record)
-                    ua_placeholder_map[eid] = ph
+                    ua_placeholder_map[idx] = ph
 
             elif effective_decision == PolicyDecision.REVIEW:
                 ph = _get_or_create_placeholder(p)
@@ -362,7 +466,7 @@ class SemanticMasker:
         # -----------------------------------------------------------------
         replacements: List[Tuple[int, int, str]] = []
 
-        for p in resolved:
+        for idx, p in enumerate(resolved):
             nv = (p.normalized_value or p.entity_text).strip()
             eid = _entity_id(p.entity_type, nv)
             is_case_insensitive = p.entity_type in (
@@ -370,25 +474,16 @@ class SemanticMasker:
                 EntityType.EMAIL, EntityType.USERNAME
             )
             key = (p.entity_type, nv.lower() if is_case_insensitive else nv)
+            effective_decision = effective_decisions.get(idx, p.decision)
 
-            user_force_masked = (eid in masked_ids or p.entity_text in masked_ids)
-            user_approved = (eid in approved_ids or p.entity_text in approved_ids)
-
-            if user_force_masked:
-                ph = placeholder_cache.get(key)
-                if ph:
-                    replacements.append((p.start, p.end, ph))
-            elif user_approved:
-                # User approved this entity: keep literal in prompt
+            if effective_decision == PolicyDecision.RETAIN:
                 continue
-            elif p.decision == PolicyDecision.RETAIN:
-                continue
-            elif p.decision == PolicyDecision.USER_APPROVAL:
-                ua_ph = ua_placeholder_map.get(eid, "__APPROVED__")
-                if ua_ph == "__APPROVED__":
+            elif effective_decision == PolicyDecision.USER_APPROVAL:
+                if idx in approved_ua_indices:
                     continue
+                ua_ph = ua_placeholder_map.get(idx) or _get_or_create_placeholder(p)
                 replacements.append((p.start, p.end, ua_ph))
-            elif p.decision in (PolicyDecision.MASK, PolicyDecision.REVIEW):
+            elif effective_decision in (PolicyDecision.MASK, PolicyDecision.REVIEW):
                 ph = placeholder_cache.get(key)
                 if ph:
                     replacements.append((p.start, p.end, ph))

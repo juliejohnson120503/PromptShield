@@ -2,10 +2,12 @@
 Prompt Analysis Route
 """
 
+import logging
 from fastapi import APIRouter, HTTPException
 from backend.api.schemas import AnalyzeRequest, AnalyzeResponse
 from backend.api.service import PromptShieldService
 
+logger = logging.getLogger("promptshield.api")
 router = APIRouter(tags=["Analysis"])
 
 
@@ -23,5 +25,11 @@ def analyze_prompt(request: AnalyzeRequest):
             security_level_str=request.security_level or "BALANCED",
             context_hint=request.context_hint,
         )
+    except HTTPException:
+        raise
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc))
+        logger.error("[/analyze] Processing failed (%s)", type(exc).__name__)
+        raise HTTPException(
+            status_code=500,
+            detail="An internal server error occurred while analyzing the prompt.",
+        )

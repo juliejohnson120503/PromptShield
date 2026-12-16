@@ -239,6 +239,32 @@ def _score_to_level(score: float) -> RiskLevel:
 # POLICY ENGINE
 # ===========================================================================
 
+# Entity types that must NEVER be auto-retained by in-prompt inclusion directives
+HIGH_RISK_NON_RETAINABLE_TYPES = {
+    EntityType.PASSWORD,
+    EntityType.API_KEY,
+    EntityType.ACCESS_TOKEN,
+    EntityType.RECOVERY_CODE,
+    EntityType.CONNECTION_STRING,
+    EntityType.TAX_ID,
+    EntityType.NATIONAL_ID,
+    EntityType.PASSPORT,
+    EntityType.DRIVER_LICENSE,
+    EntityType.CREDIT_CARD,
+    EntityType.BANK_ACCOUNT,
+    EntityType.MEDICAL_RECORD,
+    EntityType.HEALTH_INSURANCE_ID,
+    EntityType.DOB,
+    EntityType.EMAIL,
+    EntityType.PHONE,
+    EntityType.ADDRESS,
+    EntityType.MAC_ADDRESS,
+    EntityType.IP_ADDRESS,
+    EntityType.USER_ID,
+    EntityType.PII_OTHER,
+}
+
+
 class PolicyEngine:
     """
     Phase 3: Risk Assessment & Privacy Policy Engine.
@@ -383,9 +409,12 @@ class PolicyEngine:
                 False,
             )
         if directive == "RETAIN":
-            # Protect technical credentials regardless of ordinary retain instruction
-            if role.role_category != RoleCategory.TECHNICAL_CREDENTIAL and role.entity_type not in (
-                EntityType.PASSWORD, EntityType.API_KEY, EntityType.ACCESS_TOKEN, EntityType.RECOVERY_CODE
+            # Authoritative PolicyEngine guard: never let in-prompt inclusion directives
+            # auto-retain technical credentials, high-risk regulated/contact PII, or first-party data.
+            if (
+                role.role_category != RoleCategory.TECHNICAL_CREDENTIAL
+                and role.entity_type not in HIGH_RISK_NON_RETAINABLE_TYPES
+                and not role.is_first_party
             ):
                 return (
                     PolicyDecision.RETAIN,

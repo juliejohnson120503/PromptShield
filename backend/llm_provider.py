@@ -220,8 +220,11 @@ class GeminiProvider(BaseLLMProvider):
             )
 
         import requests
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model_name}:generateContent?key={self.api_key}"
-        headers = {"Content-Type": "application/json"}
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model_name}:generateContent"
+        headers = {
+            "Content-Type": "application/json",
+            "x-goog-api-key": self.api_key,
+        }
 
         contents = []
         if system_prompt:
@@ -239,13 +242,13 @@ class GeminiProvider(BaseLLMProvider):
 
         response = requests.post(url, headers=headers, json=payload, timeout=timeout)
         if response.status_code != 200:
-            raise RuntimeError(f"Gemini API error ({response.status_code}): {response.text}")
+            raise RuntimeError(f"Gemini API error ({response.status_code})")
 
         data = response.json()
         try:
             return data["candidates"][0]["content"]["parts"][0]["text"]
         except (KeyError, IndexError) as err:
-            raise RuntimeError(f"Failed to parse Gemini API response: {data}") from err
+            raise RuntimeError("Failed to parse Gemini API response structure") from err
 
 
 class OpenAIProvider(BaseLLMProvider):
@@ -292,10 +295,10 @@ class OpenAIProvider(BaseLLMProvider):
 
         response = requests.post(url, headers=headers, json=payload, timeout=timeout)
         if response.status_code != 200:
-            raise RuntimeError(f"OpenAI API error ({response.status_code}): {response.text}")
+            raise RuntimeError(f"OpenAI API error ({response.status_code})")
 
         data = response.json()
         try:
             return data["choices"][0]["message"]["content"]
         except (KeyError, IndexError) as err:
-            raise RuntimeError(f"Failed to parse OpenAI API response: {data}") from err
+            raise RuntimeError("Failed to parse OpenAI API response structure") from err

@@ -3,8 +3,39 @@ PromptShield AI — Phase 6 REST API Data Schemas (Pydantic models)
 Provides robust input validation, serialization, and OpenAPI schema generation.
 """
 
+import re
 from typing import Dict, List, Optional, Any
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+_SESSION_ID_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,128}$")
+_ALLOWED_SECURITY_LEVELS = {"STRICT", "BALANCED", "PERMISSIVE"}
+_ALLOWED_LLM_PROVIDERS = {"mock", "gemini", "openai"}
+
+
+def _validate_session_id(v: Optional[str]) -> Optional[str]:
+    if v is None:
+        return None
+    if not _SESSION_ID_RE.fullmatch(v):
+        raise ValueError("session_id must be 1-128 characters matching [A-Za-z0-9_.:-]")
+    return v
+
+
+def _validate_security_level(v: Optional[str]) -> Optional[str]:
+    if v is None:
+        return "BALANCED"
+    norm = v.strip().upper()
+    if norm not in _ALLOWED_SECURITY_LEVELS:
+        raise ValueError(f"security_level must be one of {sorted(_ALLOWED_SECURITY_LEVELS)}")
+    return norm
+
+
+def _validate_entity_id_list(v: Optional[List[str]]) -> Optional[List[str]]:
+    if v is None:
+        return None
+    for item in v:
+        if len(item) > 512:
+            raise ValueError("Entity ID entry exceeds maximum length of 512 characters")
+    return v
 
 
 class EntitySchema(BaseModel):
@@ -31,9 +62,14 @@ class EntityPolicySchema(BaseModel):
 # ── /analyze ─────────────────────────────────────────────────────────────────
 
 class AnalyzeRequest(BaseModel):
-    prompt: str = Field(..., min_length=1, description="Raw user prompt to analyze")
-    security_level: Optional[str] = Field("BALANCED", description="Security level: STRICT, BALANCED, PERMISSIVE")
-    context_hint: Optional[str] = Field(None, description="Optional caller-supplied context hint")
+    prompt: str = Field(..., min_length=1, max_length=100_000, description="Raw user prompt to analyze")
+    security_level: Optional[str] = Field("BALANCED", max_length=32, description="Security level: STRICT, BALANCED, PERMISSIVE")
+    context_hint: Optional[str] = Field(None, max_length=2000, description="Optional caller-supplied context hint")
+
+    @field_validator("security_level")
+    @classmethod
+    def check_security_level(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_security_level(v)
 
 
 class AnalyzeResponse(BaseModel):
@@ -51,11 +87,26 @@ class AnalyzeResponse(BaseModel):
 # ── /sanitize ────────────────────────────────────────────────────────────────
 
 class SanitizeRequest(BaseModel):
-    prompt: str = Field(..., min_length=1, description="Raw user prompt to sanitize")
-    session_id: Optional[str] = Field(None, description="Session ID for local mapping memory. Generated if omitted.")
-    security_level: Optional[str] = Field("BALANCED", description="Security level: STRICT, BALANCED, PERMISSIVE")
-    approved_entity_ids: Optional[List[str]] = Field(None, description="Set of entity IDs approved by user ('<TYPE>:<value>')")
-    masked_entity_ids: Optional[List[str]] = Field(None, description="Set of entity IDs explicitly masked by user ('<TYPE>:<value>')")
+    prompt: str = Field(..., min_length=1, max_length=100_000, description="Raw user prompt to sanitize")
+    session_id: Optional[str] = Field(None, min_length=1, max_length=128, description="Session ID for local mapping memory. Generated if omitted.")
+    security_level: Optional[str] = Field("BALANCED", max_length=32, description="Security level: STRICT, BALANCED, PERMISSIVE")
+    approved_entity_ids: Optional[List[str]] = Field(None, max_length=500, description="Set of entity IDs approved by user ('<TYPE>:<value>')")
+    masked_entity_ids: Optional[List[str]] = Field(None, max_length=500, description="Set of entity IDs explicitly masked by user ('<TYPE>:<value>')")
+
+    @field_validator("session_id")
+    @classmethod
+    def check_session_id(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_session_id(v)
+
+    @field_validator("security_level")
+    @classmethod
+    def check_security_level(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_security_level(v)
+
+    @field_validator("approved_entity_ids", "masked_entity_ids")
+    @classmethod
+    def check_entity_ids(cls, v: Optional[List[str]]) -> Optional[List[str]]:
+        return _validate_entity_id_list(v)
 
 
 class SanitizeResponse(BaseModel):
@@ -75,9 +126,16 @@ class SanitizeResponse(BaseModel):
 # ── /restore ─────────────────────────────────────────────────────────────────
 
 class RestoreRequest(BaseModel):
-    llm_response: str = Field(..., description="Response returned by the LLM containing placeholders")
-    session_id: str = Field(..., min_length=1, description="Session ID matching the sanitized prompt's mapping store")
+    llm_response: str = Field(..., max_length=200_000, description="Response returned by the LLM containing placeholders")
+    session_id: str = Field(..., min_length=1, max_length=128, description="Session ID matching the sanitized prompt's mapping store")
     allow_all_restoration: bool = Field(False, description="If True, bypasses disclosure_allowed policy checks")
+
+    @field_validator("session_id")
+    @classmethod
+    def check_session_id(cls, v: str) -> str:
+        res = _validate_session_id(v)
+        assert res is not None
+        return res
 
 
 class RestoreResponse(BaseModel):
@@ -96,11 +154,31 @@ class RestoreResponse(BaseModel):
 # ── /process ─────────────────────────────────────────────────────────────────
 
 class ProcessRequest(BaseModel):
-    prompt: str = Field(..., min_length=1, description="Raw user prompt")
-    session_id: Optional[str] = Field(None, description="Optional existing session ID")
-    security_level: Optional[str] = Field("BALANCED", description="Security level: STRICT, BALANCED, PERMISSIVE")
-    system_prompt: Optional[str] = Field(None, description="Optional system instruction for LLM")
-    llm_provider: Optional[str] = Field("mock", description="LLM provider name ('mock', 'gemini')")
+    prompt: str = Field(..., min_length=1, max_length=100_000, description="Raw user prompt")
+    session_id: Optional[str] = Field(None, min_length=1, max_length=128, description="Optional existing session ID")
+    security_level: Optional[str] = Field("BALANCED", max_length=32, description="Security level: STRICT, BALANCED, PERMISSIVE")
+    system_prompt: Optional[str] = Field(None, max_length=10_000, description="Optional system instruction for LLM")
+    llm_provider: Optional[str] = Field("mock", max_length=32, description="LLM provider name ('mock', 'gemini', 'openai')")
+
+    @field_validator("session_id")
+    @classmethod
+    def check_session_id(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_session_id(v)
+
+    @field_validator("security_level")
+    @classmethod
+    def check_security_level(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_security_level(v)
+
+    @field_validator("llm_provider")
+    @classmethod
+    def check_llm_provider(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return "mock"
+        norm = v.strip().lower()
+        if norm not in _ALLOWED_LLM_PROVIDERS:
+            raise ValueError(f"llm_provider must be one of {sorted(_ALLOWED_LLM_PROVIDERS)}")
+        return norm
 
 
 class ProcessResponse(BaseModel):

@@ -5286,5 +5286,107 @@
       "policy_decision": "MASK",
       "disclosure_allowed": false
     }
+  },
+  "945bb882-942c-4608-9a7c-607abe757716": {
+    "<EMAIL_1>": {
+      "placeholder": "<EMAIL_1>",
+      "raw_value": "john.doe@example.com",
+      "entity_type": "EMAIL",
+      "normalized_value": "john.doe@example.com",
+      "entity_id": "EMAIL:john.doe@example.com",
+      "native_label": "email",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<API_KEY_1>": {
+      "placeholder": "<API_KEY_1>",
+      "raw_value": "sk-test-SECRET123456",
+      "entity_type": "API_KEY",
+      "normalized_value": "sk-test-SECRET123456",
+      "entity_id": "API_KEY:sk-test-SECRET123456",
+      "native_label": "api_key",
+      "policy_decision": "MASK",
+      "disclosure_allowed": false
+    }
+  },
+  "4500fd55-9100-4e12-bbe6-d0bd2b50bfc4": {
+    "<EMAIL_1>": {
+      "placeholder": "<EMAIL_1>",
+      "raw_value": "agent.smith@matrix.com",
+      "entity_type": "EMAIL",
+      "normalized_value": "agent.smith@matrix.com",
+      "entity_id": "EMAIL:agent.smith@matrix.com",
+      "native_label": "email",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<API_KEY_1>": {
+      "placeholder": "<API_KEY_1>",
+      "raw_value": "sk-live-SECRET99",
+      "entity_type": "API_KEY",
+      "normalized_value": "sk-live-SECRET99",
+      "entity_id": "API_KEY:sk-live-SECRET99",
+      "native_label": "api_key",
+      "policy_decision": "MASK",
+      "disclosure_allowed": false
+    }
+  },
+  "9f4f4fe4-93cb-4ac7-b574-5a1a20ddd096": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "Priya Nair",
+      "entity_type": "PERSON",
+      "normalized_value": "Priya Nair",
+      "entity_id": "PERSON:Priya Nair",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    },
+    "<EMAIL_1>": {
+      "placeholder": "<EMAIL_1>",
+      "raw_value": "priya@example.com",
+      "entity_type": "EMAIL",
+      "normalized_value": "priya@example.com",
+      "entity_id": "EMAIL:priya@example.com",
+      "native_label": "email",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "09a1d43b-b2c6-4b9d-bd57-2a1148478a4a": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "John Mathew",
+      "entity_type": "PERSON",
+      "normalized_value": "John Mathew",
+      "entity_id": "PERSON:John Mathew",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "8897bb55-50cb-4704-a3a2-1f2a222b8406": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "John Mathew",
+      "entity_type": "PERSON",
+      "normalized_value": "John Mathew",
+      "entity_id": "PERSON:John Mathew",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
+  },
+  "ab57792f-d420-4b29-a280-0cd9aa6b2b5a": {
+    "<PERSON_1>": {
+      "placeholder": "<PERSON_1>",
+      "raw_value": "John Mathew",
+      "entity_type": "PERSON",
+      "normalized_value": "John Mathew",
+      "entity_id": "PERSON:John Mathew",
+      "native_label": "person",
+      "policy_decision": "MASK",
+      "disclosure_allowed": true
+    }
   }
 }

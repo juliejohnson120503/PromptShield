@@ -566,14 +566,13 @@ class EntityFusionEngine:
                     valid.append(ent)
                 else:
                     logger.debug(
-                        "[Fusion] Integrity fail: entity text %r != "
-                        "prompt[%d:%d]=%r — discarded.",
-                        ent.text, ent.start, ent.end, actual,
+                        "[Fusion] Integrity fail: entity (%s, len=%d) != prompt[%d:%d] — discarded.",
+                        ent.entity_type.value, len(ent.text), ent.start, ent.end,
                     )
             else:
                 logger.debug(
-                    "[Fusion] Out-of-range span [%d, %d) for text %r — discarded.",
-                    ent.start, ent.end, ent.text,
+                    "[Fusion] Out-of-range span [%d, %d) for %s — discarded.",
+                    ent.start, ent.end, ent.entity_type.value,
                 )
 
         if not valid:
@@ -584,8 +583,8 @@ class EntityFusionEngine:
         for ent in valid:
             if _is_descriptor_label(ent, prompt, valid):
                 logger.debug(
-                    "[Fusion] Filtered descriptor label %r (%s) at [%d, %d) — acts as field label.",
-                    ent.text, ent.entity_type.value, ent.start, ent.end,
+                    "[Fusion] Filtered descriptor label (%s) at [%d, %d) — acts as field label.",
+                    ent.entity_type.value, ent.start, ent.end,
                 )
             else:
                 filtered.append(ent)
@@ -701,9 +700,9 @@ class EntityFusionEngine:
                 accepted.append(cand)
             else:
                 logger.debug(
-                    "[Fusion] Overlap dropped: %r (%s @ [%d,%d)) — "
+                    "[Fusion] Overlap dropped: (%s @ [%d,%d)) — "
                     "superseded by higher-priority entity.",
-                    cand.text, cand.entity_type.value, cand.start, cand.end,
+                    cand.entity_type.value, cand.start, cand.end,
                 )
 
         return accepted

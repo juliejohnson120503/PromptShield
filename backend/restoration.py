@@ -136,18 +136,18 @@ class ResponseRestorer:
                 audit_trail={"total_placeholders": 0, "restored_count": 0},
             )
 
-        # Retrieve local mappings
+        # Retrieve local mappings (strictly isolated by explicit session_id)
         local_mapping: Dict[str, str] = {}
         mapping_details: Dict[str, Dict[str, Any]] = {}
         if mapping_override is not None:
             local_mapping = dict(mapping_override)
-        elif session_id is not None:
+        elif session_id is not None and str(session_id).strip():
             local_mapping = self.mapping_store.get_mappings(session_id)
             mapping_details = self.mapping_store.get_mapping_details(session_id)
         else:
-            fallback_sid = self.mapping_store.get_most_recent_session_id() or "default"
-            local_mapping = self.mapping_store.get_mappings(fallback_sid)
-            mapping_details = self.mapping_store.get_mapping_details(fallback_sid)
+            logger.warning("[ResponseRestorer] Restoration requested without session_id; denying lookup.")
+            local_mapping = {}
+            mapping_details = {}
 
         # Build bracket-agnostic and case-agnostic normalized lookups
         def _clean_token(t: str) -> str:

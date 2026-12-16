@@ -230,24 +230,24 @@ class GLiNER2PIIDetector:
             # --- Span integrity check ---
             if start < 0 or end <= start or end > len(prompt):
                 logger.debug(
-                    "[GLiNER2PIIDetector] Invalid span [%d:%d] for '%s' — skipping.",
-                    start, end, text,
+                    "[GLiNER2PIIDetector] Invalid span [%d:%d] (label=%s) — skipping.",
+                    start, end, gliner2_label,
                 )
                 continue
 
             actual = prompt[start:end]
             if actual != text:
                 logger.debug(
-                    "[GLiNER2PIIDetector] Span mismatch: prompt[%d:%d]='%s' != '%s' — skipping.",
-                    start, end, actual, text,
+                    "[GLiNER2PIIDetector] Span mismatch at [%d:%d] (label=%s) — skipping.",
+                    start, end, gliner2_label,
                 )
                 continue
 
             # --- Excluded tokens filter (keywords falsely tagged as entities) ---
             if validators.is_excluded_token(text):
                 logger.debug(
-                    "[GLiNER2PIIDetector] Excluded token '%s' in COMMON_EXCLUDED_TOKENS — skipping.",
-                    text,
+                    "[GLiNER2PIIDetector] Excluded token (len=%d, label=%s) — skipping.",
+                    len(text), gliner2_label,
                 )
                 continue
 

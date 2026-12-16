@@ -3,15 +3,18 @@ PromptShield AI — Phase 6 Service Manager
 Singleton provider for PromptShieldCore and REST endpoint orchestration.
 """
 
+import os
 import re
 import time
 import logging
 from enum import Enum
 from typing import Dict, List, Optional, Set, Tuple
+from fastapi import HTTPException
 
 from backend.core import PromptShieldCore
 from backend.models import TaskType, EntityType, RestorationPolicy
 from backend.policy_engine import PolicyDecision, RiskLevel
+from backend.semantic_masker import filter_approved_entity_ids
 from backend.api.audit_logger import PrivacySafeAuditLogger
 from backend.api.schemas import (
     EntitySchema,
@@ -133,7 +136,12 @@ class PromptShieldService:
     ) -> SanitizeResponse:
         t0 = time.perf_counter()
 
-        approved_set = set(approved_entity_ids) if approved_entity_ids else None
+        filtered_approved = filter_approved_entity_ids(
+            approved_entity_ids,
+            block_mandatory_credentials=True,
+            block_regulated_pii=True,
+        )
+        approved_set = set(filtered_approved) if filtered_approved else None
         masked_set = set(masked_entity_ids) if masked_entity_ids else None
         
         # Evaluate policy once and pass into sanitize to avoid redundant detection
@@ -185,15 +193,18 @@ class PromptShieldService:
     ) -> RestoreResponse:
         t0 = time.perf_counter()
 
-        effective_session_id = session_id
-        # Only fall back to most recent session if no session ID was provided at all
+        effective_session_id = (session_id or "").strip()
         if not effective_session_id:
-            fallback_sid = self.shield.mapping_store.get_most_recent_session_id()
-            if fallback_sid and self.shield.mapping_store.get_mappings(fallback_sid):
-                logger.info(f"[restore_response] Falling back to session {fallback_sid}")
-                effective_session_id = fallback_sid
+            raise HTTPException(status_code=400, detail="A valid session_id is required for restoration.")
 
-        if allow_all_restoration:
+        # In production, block allow_all_restoration bypass unless explicitly opted in via env
+        is_prod = os.environ.get("PROMPTSHIELD_ENV", "development").strip().lower() == "production"
+        allow_cred_env = os.environ.get("PROMPTSHIELD_ALLOW_CREDENTIAL_RESTORATION", "").strip().lower()
+        effective_allow_all = allow_all_restoration
+        if is_prod and allow_cred_env != "true":
+            effective_allow_all = False
+
+        if effective_allow_all:
             rest_policy = RestorationPolicy(
                 allow_credentials_restoration=True,
                 blocked_entity_types=set(),

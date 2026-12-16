@@ -2,10 +2,12 @@
 End-to-End Process Route
 """
 
+import logging
 from fastapi import APIRouter, HTTPException
 from backend.api.schemas import ProcessRequest, ProcessResponse
 from backend.api.service import PromptShieldService
 
+logger = logging.getLogger("promptshield.api")
 router = APIRouter(tags=["End-to-End Orchestration"])
 
 
@@ -24,5 +26,11 @@ def process_prompt(request: ProcessRequest):
             system_prompt=request.system_prompt,
             llm_provider_name=request.llm_provider or "mock",
         )
+    except HTTPException:
+        raise
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc))
+        logger.error("[/process] Processing failed (%s)", type(exc).__name__)
+        raise HTTPException(
+            status_code=500,
+            detail="An internal server error occurred while processing the prompt.",
+        )

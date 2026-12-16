@@ -30,11 +30,26 @@ def main():
     parser.add_argument("--reload", action="store_true", help="Enable auto-reload on code changes")
     args = parser.parse_args()
 
+    is_loopback = args.host in {"127.0.0.1", "localhost", "::1"}
+    is_prod = os.environ.get("PROMPTSHIELD_ENV", "development").strip().lower() == "production"
+    has_api_key = bool(os.environ.get("PROMPTSHIELD_API_KEY", "").strip())
+
+    if not is_loopback and not has_api_key:
+        if is_prod:
+            print("[SECURITY ERROR] Refusing to bind non-loopback host in production without PROMPTSHIELD_API_KEY.", file=sys.stderr)
+            sys.exit(1)
+        print("[SECURITY WARNING] Binding non-loopback interface without PROMPTSHIELD_API_KEY configured!")
+
+    if is_prod and args.reload:
+        print("[SECURITY WARNING] Disabling --reload in production mode.")
+        args.reload = False
+
     print("=" * 70)
     print("  PromptShield AI — REST Backend Service")
     print(f"  Status: Active & Listening on http://{args.host}:{args.port}")
-    print(f"  Interactive Swagger Docs: http://{args.host}:{args.port}/docs")
-    print("  Extension Endpoint: http://localhost:8000/analyze")
+    if not is_prod:
+        print(f"  Interactive Swagger Docs: http://{args.host}:{args.port}/docs")
+    print("  Extension Endpoint: http://127.0.0.1:8000/analyze")
     print("=" * 70)
     print("  Keep this terminal open while using the Chrome extension.")
     print("  To stop the server, press CTRL+C.\n")

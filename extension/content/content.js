@@ -8,8 +8,15 @@
   let bypassUntil = 0; // Timestamp window during which PromptShield does not re-intercept
   let lastActiveInput = null;
   let lastSessionId = null;
+  let noSessionBackoffUntil = 0;
 
   console.log("[PromptShield] Content script injected and active.");
+
+  function closestEl(target, selector) {
+    if (!target) return null;
+    const el = target.nodeType === 1 ? target : target.parentElement;
+    return el && typeof el.closest === "function" ? el.closest(selector) : null;
+  }
 
   // Helper: verify Chrome extension runtime context is still connected
   function isExtensionContextValid() {
@@ -181,11 +188,11 @@
     if (!target) return false;
 
     // CRITICAL: PromptShield's own modal and overlay buttons must NEVER be treated as LLM send buttons!
-    if (target.closest("#promptshield-modal, #promptshield-overlay, #promptshield-floating-indicator, .ps-btn")) {
+    if (closestEl(target, "#promptshield-modal, #promptshield-overlay, #promptshield-floating-indicator, .ps-btn")) {
       return false;
     }
 
-    const btn = target.closest("button");
+    const btn = closestEl(target, "button");
     if (!btn) return false;
 
     const testId = (btn.getAttribute("data-testid") || "").toLowerCase();
@@ -210,7 +217,7 @@
   // Capture Enter key on input fields
   document.addEventListener("keydown", async (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
-      if (e.target.closest("#promptshield-modal, #promptshield-overlay")) {
+      if (closestEl(e.target, "#promptshield-modal, #promptshield-overlay")) {
         return;
       }
       if (Date.now() < bypassUntil) {
@@ -227,7 +234,7 @@
 
       const isInput = (e.target === inputElem) ||
                       inputElem.contains(e.target) ||
-                      !!e.target.closest("#prompt-textarea, [contenteditable='true'], textarea");
+                      !!closestEl(e.target, "#prompt-textarea, [contenteditable='true'], textarea");
 
       if (isInput) {
         const rawText = getPromptText(inputElem).trim();
@@ -479,6 +486,56 @@
     }, 300);
   }
 
+  // Build safe highlighted HTML without entity-encoding collisions or XSS
+  function buildHighlightedPromptHtml(originalPrompt, policies, maskedSet) {
+    if (!originalPrompt) return "";
+    if (!Array.isArray(policies) || policies.length === 0) {
+      return escapeHtml(originalPrompt);
+    }
+
+    // Collect non-overlapping ranges on the raw prompt
+    const ranges = [];
+    policies.forEach((p) => {
+      if (!p || typeof p.entity_text !== "string" || !p.entity_text) return;
+      const eid = p.entity_id || `${p.entity_type}:${p.entity_text}`;
+      const isMasked = maskedSet ? maskedSet.has(eid) : (p.decision === "MASK" || p.decision === "USER_APPROVAL");
+      const cls = isMasked ? "ps-highlight-mask" : "ps-highlight-retain";
+      const startsWord = /^\w/.test(p.entity_text);
+      const endsWord = /\w$/.test(p.entity_text);
+      const pattern = `${startsWord ? "\\b" : ""}${escapeRegExp(p.entity_text)}${endsWord ? "\\b" : ""}`;
+      const re = new RegExp(pattern, "gi");
+      let m;
+      while ((m = re.exec(originalPrompt)) !== null) {
+        ranges.push({ start: m.index, end: m.index + m[0].length, cls });
+        if (m[0].length === 0) break;
+      }
+    });
+
+    ranges.sort((a, b) => a.start - b.start || (b.end - b.start) - (a.end - a.start));
+    const merged = [];
+    let cursor = 0;
+    for (const r of ranges) {
+      if (r.start >= cursor) {
+        merged.push(r);
+        cursor = r.end;
+      }
+    }
+
+    let out = "";
+    let pos = 0;
+    for (const r of merged) {
+      if (r.start > pos) {
+        out += escapeHtml(originalPrompt.slice(pos, r.start));
+      }
+      out += `<span class="${r.cls}">${escapeHtml(originalPrompt.slice(r.start, r.end))}</span>`;
+      pos = r.end;
+    }
+    if (pos < originalPrompt.length) {
+      out += escapeHtml(originalPrompt.slice(pos));
+    }
+    return out;
+  }
+
   // 4. Render Interactive Security Intercept Modal
   function renderSecurityModal(analysisData, originalPrompt, inputElem) {
     // Remove existing modal if any
@@ -492,7 +549,16 @@
     let riskLevel = "LOW";
     const hasCriticalOrHigh = policies.some(p => {
       const r = (p.risk_level || "").toUpperCase();
-      return r === "CRITICAL" || r === "HIGH" || p.entity_type === "PASSWORD" || p.entity_type === "API_KEY" || p.entity_type === "CREDIT_CARD";
+      return (
+        r === "CRITICAL" ||
+        r === "HIGH" ||
+        p.entity_type === "PASSWORD" ||
+        p.entity_type === "API_KEY" ||
+        p.entity_type === "ACCESS_TOKEN" ||
+        p.entity_type === "CONNECTION_STRING" ||
+        p.entity_type === "RECOVERY_CODE" ||
+        p.entity_type === "CREDIT_CARD"
+      );
     });
 
     if (hasCriticalOrHigh || riskScore >= 70) {
@@ -503,14 +569,6 @@
 
     const overlay = document.createElement("div");
     overlay.id = "promptshield-overlay";
-
-    // Highlight sensitive words in preview
-    let highlightedPrompt = escapeHtml(originalPrompt);
-    policies.forEach((p) => {
-      const cls = p.decision === "MASK" ? "ps-highlight-mask" : "ps-highlight-retain";
-      const regex = new RegExp(`\\b${escapeRegExp(escapeHtml(p.entity_text))}\\b`, "gi");
-      highlightedPrompt = highlightedPrompt.replace(regex, `<span class="${cls}">$&</span>`);
-    });
 
     const hasInsufficientContext = Boolean(analysisData.has_insufficient_context);
     const firstEntityText = policies[0]?.entity_text || "this entity";
@@ -528,6 +586,8 @@
       }
     });
 
+    const highlightedPrompt = buildHighlightedPromptHtml(originalPrompt, policies, maskedEntityIds);
+
     overlay.innerHTML = `
       <div id="promptshield-modal">
         <!-- Header -->
@@ -541,10 +601,10 @@
             </div>
             <div class="ps-title-group">
               <h2>PROMPTSHIELD SECURITY INTERCEPT</h2>
-              <span>Context-Aware Privacy Shield • Task: ${analysisData.task_type || "GENERAL"}</span>
+              <span>Context-Aware Privacy Shield • Task: ${escapeHtml(String(analysisData.task_type || "GENERAL"))}</span>
             </div>
           </div>
-          <span class="ps-risk-pill ps-risk-${riskLevel.toLowerCase()}">${riskLevel} RISK (${Math.round(riskScore)}/100)</span>
+          <span class="ps-risk-pill ps-risk-${escapeHtml(riskLevel.toLowerCase())}">${escapeHtml(riskLevel)} RISK (${Math.round(riskScore)}/100)</span>
         </div>
 
         <!-- Body -->
@@ -584,7 +644,13 @@
             <div class="ps-section-heading">Detected Sensitive Data & Policy Actions (${policies.length})</div>
             <div class="ps-entities-list">
               ${policies.map((p, idx) => {
-      const isCredential = p.entity_type === "PASSWORD" || p.entity_type === "API_KEY" || p.entity_type === "ACCESS_TOKEN";
+      const isCredential = (
+        p.entity_type === "PASSWORD" ||
+        p.entity_type === "API_KEY" ||
+        p.entity_type === "ACCESS_TOKEN" ||
+        p.entity_type === "CONNECTION_STRING" ||
+        p.entity_type === "RECOVERY_CODE"
+      );
       const isUserApproval = p.decision === "USER_APPROVAL";
       const eid = p.entity_id || `${p.entity_type}:${p.entity_text}`;
 
@@ -602,7 +668,7 @@
                   <div class="ps-entity-row" data-eid="${escapeHtml(eid)}">
                     <div class="ps-entity-meta">
                       <span class="ps-entity-name">${escapeHtml(p.entity_text)}</span>
-                      <span class="ps-entity-sub">${p.entity_type} • ${escapeHtml(p.rationale || "Evaluated by policy engine")}</span>
+                      <span class="ps-entity-sub">${escapeHtml(String(p.entity_type || "UNKNOWN"))} • ${escapeHtml(p.rationale || "Evaluated by policy engine")}</span>
                     </div>
 
                     ${isCredential ? `
@@ -649,7 +715,7 @@
         const template = chip.getAttribute("data-template");
         overlay.remove();
         const targetInput = (inputElem && inputElem.isConnected) ? inputElem : findPromptInput();
-        if (targetInput) {
+        if (targetInput && typeof template === "string") {
           setPromptText(targetInput, template);
           targetInput.focus();
         }
@@ -658,17 +724,9 @@
 
     // Update live Prompt Privacy Preview in modal
     function updatePromptPreview() {
-      let previewText = escapeHtml(originalPrompt);
-      policies.forEach((p) => {
-        const eid = p.entity_id || `${p.entity_type}:${p.entity_text}`;
-        const isMasked = maskedEntityIds.has(eid);
-        const cls = isMasked ? "ps-highlight-mask" : "ps-highlight-retain";
-        const regex = new RegExp(`\\b${escapeRegExp(escapeHtml(p.entity_text))}\\b`, "gi");
-        previewText = previewText.replace(regex, `<span class="${cls}">$&</span>`);
-      });
       const previewBox = overlay.querySelector(".ps-prompt-preview");
       if (previewBox) {
-        previewBox.innerHTML = previewText;
+        previewBox.innerHTML = buildHighlightedPromptHtml(originalPrompt, policies, maskedEntityIds);
       }
     }
 
@@ -750,8 +808,9 @@
 
           if (sanitizeRes.data) {
             lastSessionId = sanitizeRes.data.session_id;
+            noSessionBackoffUntil = 0;
             const maskedText = sanitizeRes.data.sanitized_prompt;
-            console.log("[PromptShield] Injected sanitized prompt into LLM:", maskedText);
+            console.log("[PromptShield] Prompt sanitized and protected.");
             showMiniStatus("✓ Prompt Sanitized & Protected!");
             setTimeout(hideMiniStatus, 2000);
             triggerDirectSubmit(maskedText, targetInput);
@@ -767,14 +826,8 @@
   const fullyRestoredNodes = new WeakSet();
   const PLACEHOLDER_CHECK_RE = /(?:\{\{|\{|\<|\[|&lt;)\s*([A-Za-z_]+)_(\d+)\s*(?:\}\}|\}|\>|\]|&gt;)|\[(?:Your\s+Name|Your\s+Full\s+Name|Name|Full\s+Name|Applicant\s+Name|Candidate\s+Name)\]/i;
 
-  // Restore lastSessionId from storage on startup
-  chrome.storage.local.get(["lastSessionId"], (res) => {
-    if (res && res.lastSessionId) {
-      lastSessionId = res.lastSessionId;
-      console.log("[PromptShield] Loaded active session ID from storage:", lastSessionId);
-      setTimeout(scanAndRestoreResponses, 600);
-    }
-  });
+  // Session ID is strictly bound per-tab and per-origin inside the background service worker.
+  // Never read shared cross-site session IDs from chrome.storage.local.
 
   function isLLMGenerating() {
     // 1. Check for active streaming class on message turns in ChatGPT / Claude / Gemini
@@ -823,6 +876,7 @@
   function findAssistantCandidateNodes() {
     const matched = new Set();
     const root = document.querySelector("main") || document.body;
+    if (!root) return [];
 
     // 1. Target both assistant messages AND user prompt messages in the chat
     const selectors = [
@@ -922,6 +976,9 @@
     if (isLLMGenerating()) {
       return;
     }
+    if (Date.now() < noSessionBackoffUntil) {
+      return;
+    }
 
     const candidateNodes = findAssistantCandidateNodes();
     candidateNodes.forEach((node) => {
@@ -969,7 +1026,6 @@
     }
 
     inFlightRestoreNodes.add(node);
-    console.log("[PromptShield] Calling Phase 5 /restore for turn. Session ID:", lastSessionId);
 
     safeSendMessage(
       {
@@ -984,7 +1040,12 @@
         inFlightRestoreNodes.delete(node);
 
         if (!res || !res.success || !res.data) {
-          console.warn("[PromptShield] Restoration response error:", res?.error);
+          const errMsg = String(res?.error || "");
+          if (errMsg.includes("No active session")) {
+            noSessionBackoffUntil = Date.now() + 10000;
+          } else {
+            console.warn("[PromptShield] Restoration response error:", errMsg);
+          }
           return;
         }
 
@@ -1012,9 +1073,9 @@
             safelyReplacePlaceholders(mainScope, restoredMap);
           }
 
-          // Display non-intrusive floating toast in corner
+          // Display non-intrusive floating toast in corner (never log raw PII to console)
           showRestorationToast(data.restored_count);
-          console.log(`[PromptShield] Successfully restored ${data.restored_count} tokens in conversation:`, restoredMap);
+          console.log(`[PromptShield] Successfully restored ${data.restored_count} token(s).`);
         }
 
         // If no more unblocked placeholders remain, mark node as fully restored
@@ -1172,10 +1233,15 @@
       `;
       document.body.appendChild(toast);
     }
-    toast.innerHTML = `
-      <span style="font-size: 14px;">🛡️</span>
-      <span>PromptShield Restored <strong>${count}</strong> confidential token${count > 1 ? 's' : ''}</span>
-    `;
+    const safeCount = Math.max(0, Number.parseInt(count, 10) || 0);
+    const iconSpan = document.createElement("span");
+    iconSpan.style.fontSize = "14px";
+    iconSpan.textContent = "🛡️";
+    const msgSpan = document.createElement("span");
+    const countStrong = document.createElement("strong");
+    countStrong.textContent = String(safeCount);
+    msgSpan.append("PromptShield Restored ", countStrong, ` confidential token${safeCount > 1 ? "s" : ""}`);
+    toast.replaceChildren(iconSpan, msgSpan);
     toast.style.opacity = "1";
     toast.style.display = "flex";
 
@@ -1198,7 +1264,9 @@
     }, 400);
   });
 
-  responseObserver.observe(document.body, { childList: true, subtree: true });
+  if (document.body) {
+    responseObserver.observe(document.body, { childList: true, subtree: true });
+  }
 
   // Periodic safety scanner ensuring completed responses are restored even if mutation debounce was skipped
   setInterval(() => {
@@ -1231,10 +1299,11 @@
       `;
       document.body.appendChild(pill);
     }
-    pill.innerHTML = `
-      <span style="width: 8px; height: 8px; border-radius: 50%; background: #38bdf8; display: inline-block; animation: pulse 1s infinite;"></span>
-      ${text}
-    `;
+    const dot = document.createElement("span");
+    dot.style.cssText = "width: 8px; height: 8px; border-radius: 50%; background: #38bdf8; display: inline-block; animation: pulse 1s infinite;";
+    const label = document.createElement("span");
+    label.textContent = String(text || "");
+    pill.replaceChildren(dot, label);
     pill.style.display = "flex";
   }
 
@@ -1244,7 +1313,7 @@
   }
 
   function escapeHtml(str) {
-    return (str || "").replace(/[&<>'"]/g,
+    return String(str ?? "").replace(/[&<>'"]/g,
       tag => ({
         '&': '&amp;',
         '<': '&lt;',

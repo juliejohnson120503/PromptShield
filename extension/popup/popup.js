@@ -21,8 +21,22 @@ document.addEventListener("DOMContentLoaded", async () => {
   const testSanitizedText = document.getElementById("testSanitizedText");
   const testDecisionsList = document.getElementById("testDecisionsList");
 
+  function sendMessageSafe(message, callback) {
+    try {
+      chrome.runtime.sendMessage(message, (response) => {
+        if (chrome.runtime?.lastError) {
+          if (callback) callback({ success: false, error: chrome.runtime.lastError.message });
+          return;
+        }
+        if (callback) callback(response);
+      });
+    } catch (err) {
+      if (callback) callback({ success: false, error: err?.message || "Extension messaging error" });
+    }
+  }
+
   // 1. Load Current Configuration from Background
-  chrome.runtime.sendMessage({ type: "GET_CONFIG" }, (response) => {
+  sendMessageSafe({ type: "GET_CONFIG" }, (response) => {
     if (response && response.success && response.data) {
       const cfg = response.data;
       masterToggle.checked = cfg.enabled !== false;
@@ -38,7 +52,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     backendStatus.className = "status-pill status-checking";
     statusText.textContent = "Checking...";
 
-    chrome.runtime.sendMessage({ type: "CHECK_HEALTH" }, (response) => {
+    sendMessageSafe({ type: "CHECK_HEALTH" }, (response) => {
       if (response && response.success) {
         backendStatus.className = "status-pill status-online";
         statusText.textContent = "Backend Active";
@@ -53,7 +67,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   // 3. Master Toggle Handler
   masterToggle.addEventListener("change", (e) => {
     const enabled = e.target.checked;
-    chrome.runtime.sendMessage({
+    sendMessageSafe({
       type: "SET_CONFIG",
       payload: { enabled },
     });
@@ -64,7 +78,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     btn.addEventListener("click", () => {
       const level = btn.getAttribute("data-level");
       updateLevelUI(level);
-      chrome.runtime.sendMessage({
+      sendMessageSafe({
         type: "SET_CONFIG",
         payload: { securityLevel: level },
       });
@@ -100,11 +114,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     testScanBtn.textContent = "Scanning...";
     const startTime = performance.now();
 
-    // Call Analyze & Sanitize in parallel
-    chrome.runtime.sendMessage(
+    sendMessageSafe(
       { type: "ANALYZE_PROMPT", payload: { prompt: text } },
       (analyzeRes) => {
-        chrome.runtime.sendMessage(
+        sendMessageSafe(
           { type: "SANITIZE_PROMPT", payload: { prompt: text } },
           (sanitizeRes) => {
             testScanBtn.disabled = false;
@@ -120,7 +133,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             renderTestResults(analyzeRes, sanitizeRes, latency);
 
             // Refresh stats
-            chrome.runtime.sendMessage({ type: "GET_CONFIG" }, (r) => {
+            sendMessageSafe({ type: "GET_CONFIG" }, (r) => {
               if (r && r.data) updateStatsUI(r.data.stats);
             });
           }
@@ -165,9 +178,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     // 3. Decisions List
-    testDecisionsList.innerHTML = "";
+    testDecisionsList.replaceChildren();
     if (policies.length === 0) {
-      testDecisionsList.innerHTML = `<span style="color: #94a3b8; font-size: 11px;">No sensitive entities detected — safe to transmit.</span>`;
+      const emptySpan = document.createElement("span");
+      emptySpan.style.color = "#94a3b8";
+      emptySpan.style.fontSize = "11px";
+      emptySpan.textContent = "No sensitive entities detected — safe to transmit.";
+      testDecisionsList.appendChild(emptySpan);
     } else {
       policies.forEach((p) => {
         const item = document.createElement("div");
@@ -177,24 +194,20 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (p.decision === "MASK") pillClass = "pill-mask";
         else if (p.decision === "RETAIN") pillClass = "pill-retain";
 
-        item.innerHTML = `
-          <span><strong>${escapeHtml(p.entity_text)}</strong> (${p.entity_type})</span>
-          <span class="decision-pill ${pillClass}">${p.decision}</span>
-        `;
+        const labelSpan = document.createElement("span");
+        const strongName = document.createElement("strong");
+        strongName.textContent = String(p.entity_text || "");
+        labelSpan.appendChild(strongName);
+        labelSpan.append(` (${String(p.entity_type || "UNKNOWN")})`);
+
+        const pillSpan = document.createElement("span");
+        pillSpan.className = `decision-pill ${pillClass}`;
+        pillSpan.textContent = String(p.decision || "");
+
+        item.appendChild(labelSpan);
+        item.appendChild(pillSpan);
         testDecisionsList.appendChild(item);
       });
     }
-  }
-
-  function escapeHtml(str) {
-    return str.replace(/[&<>'"]/g, 
-      tag => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        "'": '&#39;',
-        '"': '&quot;'
-      }[tag] || tag)
-    );
   }
 });
