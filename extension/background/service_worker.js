@@ -9,6 +9,7 @@ const DEFAULT_CONFIG = {
   apiBaseUrl: "http://127.0.0.1:8000",
   securityLevel: "BALANCED", // STRICT, BALANCED, PERMISSIVE
   autoMask: false,
+  failClosed: true,
   stats: {
     promptsScanned: 0,
     promptsMasked: 0,
@@ -228,6 +229,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
                   ? config.securityLevel
                   : "BALANCED",
                 autoMask: Boolean(config.autoMask),
+                failClosed: config.failClosed !== false,
                 stats: config.stats || DEFAULT_CONFIG.stats,
               },
             });
@@ -241,6 +243,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
                   ? config.securityLevel
                   : "BALANCED",
                 autoMask: Boolean(config.autoMask),
+                failClosed: config.failClosed !== false,
               },
             });
           }
@@ -263,6 +266,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           }
           if (typeof payload.autoMask === "boolean") {
             sanitizedUpdate.autoMask = payload.autoMask;
+          }
+          if (typeof payload.failClosed === "boolean") {
+            sanitizedUpdate.failClosed = payload.failClosed;
           }
           if (typeof payload.securityLevel === "string") {
             const lvl = payload.securityLevel.trim().toUpperCase();

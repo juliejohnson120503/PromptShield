@@ -246,23 +246,51 @@ PUBLIC_ORGANIZATIONS: Set[str] = {
     "stanford", "stanford university",
     "oxford", "oxford university",
     "cambridge", "cambridge university",
-    "yale", "princeton", "columbia",
-    "caltech", "berkeley", "uc berkeley",
+    "yale", "yale university", "princeton", "princeton university",
+    "columbia", "columbia university",
+    "caltech", "berkeley", "uc berkeley", "eth zurich",
+    "imperial college london", "national university of singapore", "tsinghua university",
     "iit", "iit bombay", "iit delhi", "iit madras",
-    "iit kanpur", "iit kharagpur",
+    "iit kanpur", "iit kharagpur", "iisc bangalore",
     "iim", "iim ahmedabad", "iim bangalore",
     "nit", "bits pilani",
+
+    # --- Additional Verified Enterprise Tech, Cloud, Finance & Institutions ---
+    "asml", "tsmc", "taiwan semiconductor manufacturing company", "panasonic", "hitachi",
+    "affirm", "sofi", "crowdstrike", "splunk", "zscaler", "sentinelone", "dynatrace",
+    "mistral ai", "perplexity", "figma", "canva", "notion", "airtable", "linear", "miro",
+    "mercadolibre", "sea limited", "grab", "tencent", "alibaba", "baidu", "jd.com",
+    "pinduoduo", "meituan", "kia", "volvo", "mahindra", "jpmorgan chase", "state street",
+    "reliance", "reliance industries", "tata", "hcltech", "l&t", "adani",
+    "icici bank", "hdfc bank", "oecd", "federal reserve", "european central bank",
+    "bank of england", "reserve bank of india", "esa", "abc technologies", "xyz corp",
+    "acme corp", "tech solutions", "sendgrid", "flutterwave", "temasek", "element ai",
+    "lufthansa", "united nations general assembly", "international monetary fund",
 }
 
 
 from pathlib import Path
 import logging
+import re
 
 logger = logging.getLogger(__name__)
 
 GAZETTEER_DIR = Path(__file__).resolve().parent / "data" / "gazetteers"
 FIGURES_FILE = GAZETTEER_DIR / "public_figures.txt"
 ORGS_FILE = GAZETTEER_DIR / "public_orgs.txt"
+
+_VERIFIED_CITY_ORG_SUFFIXES = (
+    " bank",
+    " university",
+    " hospital",
+    " medical center",
+    " institute of technology",
+    " transit authority",
+    " airport",
+    " port authority",
+    " electric power",
+    " chamber of commerce",
+)
 
 
 def _load_gazetteer_file(filepath: Path, fallback_set: Set[str]) -> Set[str]:
@@ -277,12 +305,23 @@ def _load_gazetteer_file(filepath: Path, fallback_set: Set[str]) -> Set[str]:
     return set(fallback_set)
 
 
+def _is_verified_city_institution(name_lower: str) -> bool:
+    if name_lower.startswith("university of "):
+        return True
+    return any(name_lower.endswith(suf) for suf in _VERIFIED_CITY_ORG_SUFFIXES)
+
+
 # ============================================================
 # Normalized lookup caches (built once at import time)
 # ============================================================
 
 _PUBLIC_FIGURES_LOWER: Set[str] = _load_gazetteer_file(FIGURES_FILE, PUBLIC_FIGURES)
-_PUBLIC_ORGS_LOWER: Set[str] = _load_gazetteer_file(ORGS_FILE, PUBLIC_ORGANIZATIONS)
+_ALL_ORGS_LOWER: Set[str] = _load_gazetteer_file(ORGS_FILE, PUBLIC_ORGANIZATIONS)
+_VERIFIED_PUBLIC_ORGS_LOWER: Set[str] = {o.lower() for o in PUBLIC_ORGANIZATIONS}.union(
+    {o for o in _ALL_ORGS_LOWER if _is_verified_city_institution(o)}
+)
+_SYNTHETIC_PUBLIC_ORGS_LOWER: Set[str] = _ALL_ORGS_LOWER - _VERIFIED_PUBLIC_ORGS_LOWER
+_PUBLIC_ORGS_LOWER: Set[str] = _ALL_ORGS_LOWER
 
 # Build first-name and last-name indexes for partial matching
 _FIGURE_PARTS: Set[str] = set()
@@ -307,6 +346,8 @@ class KnownEntitiesResolver:
         """Initialize resolver with prebuilt lookup sets."""
         self._figures = _PUBLIC_FIGURES_LOWER
         self._orgs = _PUBLIC_ORGS_LOWER
+        self._verified_orgs = _VERIFIED_PUBLIC_ORGS_LOWER
+        self._synthetic_orgs = _SYNTHETIC_PUBLIC_ORGS_LOWER
         self._figure_parts = _FIGURE_PARTS
 
     @property
@@ -316,8 +357,18 @@ class KnownEntitiesResolver:
 
     @property
     def total_orgs_count(self) -> int:
-        """Return total count of known public organizations."""
+        """Return total count of indexed organization names (verified + synthetic patterns)."""
         return len(self._orgs)
+
+    @property
+    def verified_orgs_count(self) -> int:
+        """Return count of curated, real-world verified public organizations."""
+        return len(self._verified_orgs)
+
+    @property
+    def synthetic_orgs_count(self) -> int:
+        """Return count of generic Cartesian-product organization combinations."""
+        return len(self._synthetic_orgs)
 
     @property
     def total_entities_count(self) -> int:
@@ -346,31 +397,48 @@ class KnownEntitiesResolver:
 
         return False
 
-    def is_public_org(self, name: str) -> bool:
-        """
-        Check if an organization name is a globally known public entity.
-
-        Performs:
-          1. Exact match (case-insensitive)
-          2. Stripped corporate suffixes match
-        """
-        normalized = name.strip().lower()
-
-        if normalized in self._orgs:
-            return True
-
-        # Strip corporate suffixes and re-check
-        import re
-        stripped = re.sub(
+    def _strip_org_suffix(self, normalized: str) -> str:
+        return re.sub(
             r"\s*(?:inc\.?|corp\.?|corporation|llc|ltd\.?|limited|co\.?)\s*$",
             "",
             normalized,
             flags=re.IGNORECASE,
         ).strip()
-        if stripped and stripped != normalized and stripped in self._orgs:
-            return True
 
-        return False
+    def is_verified_public_org(self, name: str) -> bool:
+        """
+        Return True ONLY if *name* matches a curated real-world public organization
+        (never synthetic Cartesian-product combinations like 'Apex Solutions Group').
+        """
+        normalized = name.strip().lower()
+        if normalized in self._verified_orgs:
+            return True
+        stripped = self._strip_org_suffix(normalized)
+        return bool(stripped and stripped != normalized and stripped in self._verified_orgs)
+
+    def is_synthetic_org_pattern(self, name: str) -> bool:
+        """Return True if *name* only exists in the generic Cartesian-product org list."""
+        normalized = name.strip().lower()
+        if self.is_verified_public_org(normalized):
+            return False
+        if normalized in self._synthetic_orgs:
+            return True
+        stripped = self._strip_org_suffix(normalized)
+        return bool(stripped and stripped != normalized and stripped in self._synthetic_orgs)
+
+    def is_public_org(self, name: str, verified_only: bool = True) -> bool:
+        """
+        Check if an organization name is a known public entity.
+        Defaults to `verified_only=True` to avoid treating generic private company
+        names matching Cartesian templates as public knowledge.
+        """
+        if verified_only:
+            return self.is_verified_public_org(name)
+        normalized = name.strip().lower()
+        if normalized in self._orgs:
+            return True
+        stripped = self._strip_org_suffix(normalized)
+        return bool(stripped and stripped != normalized and stripped in self._orgs)
 
     def get_public_figures_set(self) -> Set[str]:
         """Return the full set of known public figures (lowercase)."""

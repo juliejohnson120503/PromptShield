@@ -7,12 +7,13 @@ from backend.models import (
     ContextAnalysisResult,
     RestorationPolicy,
     RestorationResult,
+    RestorationStatus,
     ShieldedExchangeResult,
 )
 from backend.detector import SensitiveDataDetector
 from backend.mapping_store import MappingStore
 from backend.baseline_masker import BaselineMasker
-from backend.semantic_masker import SemanticMasker
+from backend.semantic_masker import SemanticMasker, filter_approved_entity_ids
 from backend.restoration import ResponseRestorer
 from backend.llm_provider import BaseLLMProvider, MockLLMProvider
 from backend.task_classifier import TaskClassifier
@@ -49,32 +50,36 @@ class PromptShieldCore:
         """
         return self.detector.detect(prompt)
 
-    def classify_task(self, prompt: str) -> Tuple[TaskType, float, List[str]]:
+    def classify_task(
+        self, prompt: str, context_hint: Optional[str] = None
+    ) -> Tuple[TaskType, float, List[str]]:
         """
         Identify the prompt's task category (e.g. GENERAL_QA, EMAIL_GENERATION).
         """
-        return self.task_classifier.classify(prompt)
+        return self.task_classifier.classify(prompt, context_hint=context_hint)
 
     def analyze_context(
         self,
         prompt: str,
         entities: Optional[List[DetectedEntity]] = None,
+        context_hint: Optional[str] = None,
     ) -> ContextAnalysisResult:
         """
         Execute Phase 2 context understanding:
         1. Detect entities in prompt (if not already provided)
-        2. Classify task intent
+        2. Classify task intent (incorporating optional context_hint)
         3. Determine contextual roles (e.g., personal PII vs public figures/facts)
         """
         if entities is None:
             entities = self.detector.detect(prompt)
-        task_type, conf, cues = self.task_classifier.classify(prompt)
+        task_type, conf, cues = self.task_classifier.classify(prompt, context_hint=context_hint)
         return self.context_analyzer.analyze(
             prompt=prompt,
             entities=entities,
             task_type=task_type,
             task_confidence=conf,
             task_cues=cues,
+            context_hint=context_hint,
         )
 
     def evaluate_policy(
@@ -82,18 +87,27 @@ class PromptShieldCore:
         prompt: str,
         context_result: Optional[ContextAnalysisResult] = None,
         entities: Optional[List[DetectedEntity]] = None,
+        security_level: Any = "BALANCED",
+        context_hint: Optional[str] = None,
+        block_entity_types: Optional[Set[Any]] = None,
     ) -> PolicyReport:
         """
         Execute Phase 3 Risk Assessment & Privacy Policy:
         1. Detect entities (Phase 1)
         2. Classify task and analyze contextual roles (Phase 2)
-        3. Score risk and decide MASK / RETAIN / USER_APPROVAL per entity (Phase 3)
+        3. Score risk and decide MASK / RETAIN / USER_APPROVAL / REVIEW / BLOCK (Phase 3)
 
         Returns a PolicyReport — the authoritative input for Phase 4 masking.
         """
         if context_result is None:
-            context_result = self.analyze_context(prompt, entities=entities)
-        return self.policy_engine.evaluate(context_result)
+            context_result = self.analyze_context(
+                prompt, entities=entities, context_hint=context_hint
+            )
+        return self.policy_engine.evaluate(
+            context_result,
+            security_level=security_level,
+            block_entity_types=block_entity_types,
+        )
 
     def sanitize_baseline(
         self, prompt: str, session_id: Optional[str] = None
@@ -115,20 +129,38 @@ class PromptShieldCore:
         approved_entity_ids: Optional[Set[str]] = None,
         masked_entity_ids: Optional[Set[str]] = None,
         policy_report: Optional[PolicyReport] = None,
+        security_level: Any = "BALANCED",
+        context_hint: Optional[str] = None,
     ) -> SemanticMaskingResult:
         """
         [Phase 4] Context-Aware Semantic Masking.
 
         Full pipeline: Detect (P1) -> Context (P2) -> Policy (P3) -> Semantic Mask (P4).
-        Respects MASK / RETAIN / USER_APPROVAL / REVIEW decisions from Phase 3,
+        Respects MASK / RETAIN / USER_APPROVAL / REVIEW / BLOCK decisions from Phase 3,
         while honoring explicit user approval and masking overrides.
         """
         if policy_report is None:
-            policy_report = self.evaluate_policy(prompt)
+            policy_report = self.evaluate_policy(
+                prompt,
+                security_level=security_level,
+                context_hint=context_hint,
+            )
+        safe_approved = (
+            set(
+                filter_approved_entity_ids(
+                    approved_entity_ids,
+                    block_mandatory_credentials=True,
+                    block_regulated_pii=True,
+                )
+                or []
+            )
+            if approved_entity_ids is not None
+            else None
+        )
         return self.semantic_masker.mask(
             prompt=prompt,
             policy_report=policy_report,
-            approved_entity_ids=approved_entity_ids,
+            approved_entity_ids=safe_approved,
             masked_entity_ids=masked_entity_ids,
             session_id=session_id,
         )
@@ -191,6 +223,9 @@ class PromptShieldCore:
         approved_entity_ids: Optional[Set[str]] = None,
         restoration_policy: Optional[RestorationPolicy] = None,
         system_prompt: Optional[str] = None,
+        security_level: Any = "BALANCED",
+        context_hint: Optional[str] = None,
+        llm_provider: Optional[BaseLLMProvider] = None,
         **llm_kwargs,
     ) -> ShieldedExchangeResult:
         """
@@ -198,33 +233,61 @@ class PromptShieldCore:
 
         Pipeline:
         1. Sanitize prompt using Phase 4 Context-Aware Semantic Masking.
-        2. Dispatch protected/sanitized prompt to active LLMProvider.
-        3. Restore placeholders in LLM response using authorized local mapping.
-        4. Return full ShieldedExchangeResult audit bundle.
+        2. If policy BLOCKED the prompt, refuse external LLM dispatch and return blocked result.
+        3. Dispatch protected/sanitized prompt to active or per-call LLMProvider.
+        4. Restore placeholders in LLM response using authorized local mapping.
+        5. Return full ShieldedExchangeResult audit bundle.
         """
+        active_provider = llm_provider or self.llm_provider
+
         # Step 1: Sanitize prompt (Phases 1-4)
         masking_result = self.sanitize(
             prompt=prompt,
             session_id=session_id,
             approved_entity_ids=approved_entity_ids,
+            security_level=security_level,
+            context_hint=context_hint,
         )
         active_session_id = masking_result.session_id
 
-        # Step 2: Forward sanitized prompt to LLM (raw secrets never leave client)
-        raw_response = self.llm_provider.generate(
+        # Step 2: Enforce PolicyDecision.BLOCK — never send blocked prompts to external LLM
+        if masking_result.is_blocked:
+            blocked_msg = f"[BLOCKED BY PROMPTSHIELD POLICY] {masking_result.block_reason or 'Transmission prohibited.'}"
+            empty_restoration = RestorationResult(
+                restored_text=blocked_msg,
+                raw_llm_response="",
+                session_id=active_session_id,
+                status=RestorationStatus.DENIED,
+                restorations=[],
+                unrestored_placeholders=[],
+                audit_trail={"blocked_by_policy": True, "reason": masking_result.block_reason},
+            )
+            return ShieldedExchangeResult(
+                original_prompt=prompt,
+                sanitized_prompt=masking_result.sanitized_prompt,
+                raw_llm_response="",
+                restored_response=blocked_msg,
+                session_id=active_session_id,
+                masking_result=masking_result,
+                restoration_result=empty_restoration,
+                provider_name=active_provider.get_provider_name(),
+            )
+
+        # Step 3: Forward sanitized prompt to LLM (raw secrets never leave client)
+        raw_response = active_provider.generate(
             prompt=masking_result.sanitized_prompt,
             system_prompt=system_prompt,
             **llm_kwargs,
         )
 
-        # Step 3: Controlled restoration of LLM response using client-side local mapping
+        # Step 4: Controlled restoration of LLM response using client-side local mapping
         restoration_result = self.restorer.restore(
             llm_response=raw_response,
             session_id=active_session_id,
             policy=restoration_policy,
         )
 
-        # Step 4: Return unified audit bundle
+        # Step 5: Return unified audit bundle
         return ShieldedExchangeResult(
             original_prompt=prompt,
             sanitized_prompt=masking_result.sanitized_prompt,
@@ -233,5 +296,5 @@ class PromptShieldCore:
             session_id=active_session_id,
             masking_result=masking_result,
             restoration_result=restoration_result,
-            provider_name=self.llm_provider.get_provider_name(),
+            provider_name=active_provider.get_provider_name(),
         )

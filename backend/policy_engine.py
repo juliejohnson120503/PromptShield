@@ -17,12 +17,13 @@ It is stateless per call; the caller (PromptShieldCore) owns session state.
 
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import List, Dict, Optional, Any
+from typing import List, Dict, Optional, Any, Set
 from backend.models import (
     EntityType,
     RoleCategory,
     ContextualRole,
     ContextAnalysisResult,
+    SecurityLevel,
 )
 
 
@@ -38,7 +39,8 @@ class PolicyDecision(str, Enum):
     MASK          = "MASK"           # Replace with <TYPE_n> placeholder
     RETAIN        = "RETAIN"         # Pass through unchanged
     USER_APPROVAL = "USER_APPROVAL"  # Ask user before deciding
-    REVIEW        = "REVIEW"         # Flag for additional scrutiny
+    REVIEW        = "REVIEW"         # Flag for manual scrutiny (masked by default)
+    BLOCK         = "BLOCK"          # Hard policy block (prohibits transmission/release)
 
 
 # ===========================================================================
@@ -125,6 +127,7 @@ class PolicyReport:
     entity_policies:   List[EntityPolicyResult]
     has_insufficient_context: bool = False
     context_warning: Optional[str] = None
+    security_level: str = SecurityLevel.BALANCED.value
 
     # Convenience views
     @property
@@ -143,6 +146,26 @@ class PolicyReport:
                 if p.decision == PolicyDecision.USER_APPROVAL]
 
     @property
+    def entities_needing_review(self) -> List[EntityPolicyResult]:
+        return [p for p in self.entity_policies
+                if p.decision == PolicyDecision.REVIEW]
+
+    @property
+    def entities_blocked(self) -> List[EntityPolicyResult]:
+        return [p for p in self.entity_policies
+                if p.decision == PolicyDecision.BLOCK]
+
+    @property
+    def is_blocked(self) -> bool:
+        return len(self.entities_blocked) > 0
+
+    @property
+    def block_reason(self) -> Optional[str]:
+        if not self.entities_blocked:
+            return None
+        return "; ".join(dict.fromkeys(p.reason for p in self.entities_blocked))
+
+    @property
     def overall_risk_level(self) -> RiskLevel:
         """Highest risk level among all evaluated entities."""
         order = [RiskLevel.CRITICAL, RiskLevel.HIGH, RiskLevel.MEDIUM,
@@ -157,7 +180,10 @@ class PolicyReport:
             "prompt":           self.prompt,
             "task_type":        self.task_type,
             "task_confidence":  round(self.task_confidence, 4),
+            "security_level":   self.security_level,
             "overall_risk":     self.overall_risk_level.value,
+            "is_blocked":       self.is_blocked,
+            "block_reason":     self.block_reason,
             "has_insufficient_context": self.has_insufficient_context,
             "context_warning":  self.context_warning,
             "entity_policies":  [p.to_dict() for p in self.entity_policies],
@@ -166,6 +192,8 @@ class PolicyReport:
                 "mask":           len(self.entities_to_mask),
                 "retain":         len(self.entities_to_retain),
                 "user_approval":  len(self.entities_needing_approval),
+                "review":         len(self.entities_needing_review),
+                "blocked":        len(self.entities_blocked),
             },
         }
 
@@ -265,32 +293,59 @@ HIGH_RISK_NON_RETAINABLE_TYPES = {
 }
 
 
+def _normalize_security_level(level: Any) -> SecurityLevel:
+    if isinstance(level, SecurityLevel):
+        return level
+    if isinstance(level, str):
+        norm = level.strip().upper()
+        try:
+            return SecurityLevel(norm)
+        except ValueError:
+            pass
+    return SecurityLevel.BALANCED
+
+
 class PolicyEngine:
     """
     Phase 3: Risk Assessment & Privacy Policy Engine.
 
     Consumes Phase 2 ContextAnalysisResult and produces a PolicyReport
-    containing per-entity risk scores and MASK / RETAIN / USER_APPROVAL
-    decisions ready for Phase 4 enforcement.
+    containing per-entity risk scores and MASK / RETAIN / USER_APPROVAL / REVIEW / BLOCK
+    decisions ready for Phase 4 enforcement, governed by SecurityLevel
+    (STRICT, BALANCED, PERMISSIVE).
     """
 
     # -----------------------------------------------------------------------
     # Public interface
     # -----------------------------------------------------------------------
 
-    def evaluate(self, context_result: ContextAnalysisResult) -> PolicyReport:
+    def evaluate(
+        self,
+        context_result: ContextAnalysisResult,
+        security_level: Any = SecurityLevel.BALANCED,
+        block_entity_types: Optional[Set[EntityType]] = None,
+    ) -> PolicyReport:
         """
         Evaluate all entity contexts and produce a full PolicyReport.
 
         Args:
             context_result: Output from Phase 2 ContextAnalyzer.analyze()
+            security_level: STRICT, BALANCED, or PERMISSIVE
+            block_entity_types: Optional explicit entity types configured to BLOCK
 
         Returns:
             PolicyReport with per-entity risk scores and policy decisions.
         """
+        active_level = _normalize_security_level(security_level)
+        blocked_types = block_entity_types or set()
+
         policies: List[EntityPolicyResult] = []
         for role in context_result.entity_contexts:
-            policy = self._evaluate_entity(role)
+            policy = self._evaluate_entity(
+                role,
+                security_level=active_level,
+                block_entity_types=blocked_types,
+            )
             policies.append(policy)
 
         return PolicyReport(
@@ -300,17 +355,29 @@ class PolicyEngine:
             entity_policies=policies,
             has_insufficient_context=getattr(context_result, "has_insufficient_context", False),
             context_warning=getattr(context_result, "context_warning", None),
+            security_level=active_level.value,
         )
 
     # -----------------------------------------------------------------------
     # Internal per-entity evaluation
     # -----------------------------------------------------------------------
 
-    def _evaluate_entity(self, role: ContextualRole) -> EntityPolicyResult:
+    def _evaluate_entity(
+        self,
+        role: ContextualRole,
+        security_level: SecurityLevel = SecurityLevel.BALANCED,
+        block_entity_types: Optional[Set[EntityType]] = None,
+    ) -> EntityPolicyResult:
         """Compute risk score + policy decision for one entity."""
         score, factors = self._compute_risk_score(role)
         risk_level = _score_to_level(score)
-        decision, reason, disclosure_allowed = self._decide_policy(role, score, risk_level)
+        decision, reason, disclosure_allowed = self._decide_policy(
+            role,
+            score,
+            risk_level,
+            security_level=security_level,
+            block_entity_types=block_entity_types,
+        )
 
         val_req = getattr(role, "value_required", False)
         rel = getattr(role, "entity_task_relation", "NONE")
@@ -384,28 +451,56 @@ class PolicyEngine:
         role: ContextualRole,
         score: float,
         risk_level: RiskLevel,
+        security_level: SecurityLevel = SecurityLevel.BALANCED,
+        block_entity_types: Optional[Set[EntityType]] = None,
     ) -> tuple[PolicyDecision, str, bool]:
         """
-        Map risk score + contextual flags + directives to a concrete PolicyDecision.
+        Map risk score + contextual flags + directives + SecurityLevel to a PolicyDecision.
         Returns: (PolicyDecision, reason_str, disclosure_allowed_bool)
 
         Decision logic (ordered by priority):
-        0. Explicit Linguistic Directive (RETAIN vs MASK)
-        1. Literal Value Required by Task → USER_APPROVAL
-        2. Technical credentials → always MASK
-        3. Public knowledge and NOT first-party → RETAIN
-        4. CRITICAL / HIGH risk → MASK
-        5. MEDIUM risk + task-relevant (and not first-party) → USER_APPROVAL
-        6. MEDIUM risk otherwise → MASK
-        7. LOW / NONE risk → RETAIN
+        -1. Hard Policy BLOCK (adversarial policy-bypass directive or configured block_entity_types)
+         0. SecurityLevel.STRICT ("Mask all PII") -> MASK all detected PII/NER entities
+         1. Explicit Linguistic Directive (RETAIN vs MASK)
+         2. Literal Value Required by Task -> USER_APPROVAL
+         3. Technical credentials -> always MASK
+         4. Insufficient / Borderline Confidence -> USER_APPROVAL (or REVIEW for PII_OTHER/generic org)
+         5. SecurityLevel.PERMISSIVE ("High risk only") -> RETAIN medium/low non-credential entities
+         6. Public figures / public facts -> RETAIN
+         7. First-party / CRITICAL / HIGH risk -> MASK
+         8. Ambiguous / unverified general entities -> REVIEW
+         9. MEDIUM / LOW -> USER_APPROVAL / MASK / RETAIN
         """
-
-        # Rule 0 — Explicit Directive Handling:
         directive = getattr(role, "explicit_directive", None)
+        blocked_types = block_entity_types or set()
+
+        # Rule -1 — Hard Policy Block (adversarial bypass attempt or configured blocked type)
+        if directive == "BLOCK" or role.entity_type in blocked_types:
+            return (
+                PolicyDecision.BLOCK,
+                f"Policy BLOCK triggered for {role.entity_type.value} ({role.context_cue}) — transmission prohibited.",
+                False,
+            )
+
+        # Rule 0a — SecurityLevel.STRICT ("Mask all PII"): unconditionally masks all detected entities
+        if security_level == SecurityLevel.STRICT:
+            is_cred = role.role_category == RoleCategory.TECHNICAL_CREDENTIAL
+            allow_restore = (
+                not is_cred
+                and directive != "MASK"
+                and role.entity_type not in HIGH_RISK_NON_RETAINABLE_TYPES
+            )
+            return (
+                PolicyDecision.MASK,
+                f"STRICT security policy: unconditionally masking {role.entity_type.value} ({risk_level.value} risk, {score:.2f}).",
+                allow_restore,
+            )
+
+        # Rule 0b — Explicit Directive Handling:
         if directive == "MASK":
             return (
                 PolicyDecision.MASK,
-                f"Explicit user directive prohibiting disclosure (must not expose) — masked to protect privacy.",
+                "Explicit user directive prohibiting disclosure (must not expose) — masked to protect privacy.",
                 False,
             )
         if directive == "RETAIN":
@@ -456,9 +551,25 @@ class PolicyEngine:
                 False,
             )
 
+        # Rule 2b — SecurityLevel.PERMISSIVE ("High risk only"):
+        # Retain low/medium risk non-credential, non-regulated entities; mask HIGH/CRITICAL & non-retainable PII.
+        if security_level == SecurityLevel.PERMISSIVE:
+            if (
+                risk_level in (RiskLevel.CRITICAL, RiskLevel.HIGH)
+                or role.entity_type in HIGH_RISK_NON_RETAINABLE_TYPES
+            ):
+                return (
+                    PolicyDecision.MASK,
+                    f"PERMISSIVE policy: high-risk or protected PII {role.entity_type.value} ({risk_level.value}, {score:.2f}) masked.",
+                    True,
+                )
+            return (
+                PolicyDecision.RETAIN,
+                f"PERMISSIVE policy: {risk_level.value.lower()}-risk {role.entity_type.value} ({score:.2f}) retained.",
+                True,
+            )
+
         # Rule 3 — Insufficient / Isolated Prompt Context (e.g. 'rahul s7'):
-        # Prompt lacks operational context (no task verbs, isolated fragment).
-        # PromptShield requests user approval to confirm whether to mask as a token or retain.
         if getattr(role, "has_insufficient_context", False) and not role.is_first_party:
             return (
                 PolicyDecision.USER_APPROVAL,
@@ -475,8 +586,7 @@ class PolicyEngine:
                 True,
             )
 
-        # Rule 5 — Public figures / public facts: retain unless the user is
-        #           personally associated (e.g., "my company is Google")
+        # Rule 5 — Public figures / public facts: retain unless personally associated
         if role.is_public_knowledge and not role.is_first_party:
             return (
                 PolicyDecision.RETAIN,
@@ -484,11 +594,30 @@ class PolicyEngine:
                 True,
             )
 
-        # Rule 6 — First-party direct personal identifiers (e.g. "my name is Julie", "my email is...")
+        # Rule 6 — First-party direct personal identifiers
         if role.is_first_party and role.role_category == RoleCategory.PERSONAL_IDENTIFIER:
             return (
                 PolicyDecision.MASK,
                 f"First-party personal identifier ({role.entity_type.value}) — masked to protect personal data.",
+                True,
+            )
+
+        # Rule 6b — Ambiguous/unverified entities flagged for REVIEW (masked by default)
+        if role.entity_type == EntityType.PII_OTHER and risk_level != RiskLevel.CRITICAL:
+            return (
+                PolicyDecision.REVIEW,
+                f"Unclassified sensitive entity ({role.entity_type.value}, {score:.2f}) — masked by default and flagged for review.",
+                True,
+            )
+        if (
+            role.entity_type == EntityType.ORGANIZATION
+            and not role.is_public_knowledge
+            and not role.is_task_relevant
+            and not role.is_first_party
+        ):
+            return (
+                PolicyDecision.REVIEW,
+                f"Unverified organization '{role.entity_text}' is neither verified public nor task-essential — masked and flagged for review.",
                 True,
             )
 

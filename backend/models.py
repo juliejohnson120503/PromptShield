@@ -145,8 +145,15 @@ class BaselineMaskResult:
 # PHASE 2: CONTEXT UNDERSTANDING MODELS
 # ==========================================
 
+class SecurityLevel(str, Enum):
+    """Privacy strictness profile governing policy enforcement."""
+    STRICT = "STRICT"
+    BALANCED = "BALANCED"
+    PERMISSIVE = "PERMISSIVE"
+
+
 class TaskType(str, Enum):
-    """Canonical classification of user prompt task intent."""
+    """Canonical classification of user prompt task intent (9 categories)."""
     GENERAL_QA = "GENERAL_QA"
     EMAIL_GENERATION = "EMAIL_GENERATION"
     CODE_GENERATION = "CODE_GENERATION"
@@ -351,6 +358,9 @@ class SemanticMaskingResult:
     task_type:         str
     overall_risk_level: str
     session_id:        str
+    blocked_entities:  List["EntityPolicyResult"] = field(default_factory=list)
+    is_blocked:        bool = False
+    block_reason:      Optional[str] = None
 
     def to_dict(self) -> Dict[str, Any]:
         from backend.policy_engine import EntityPolicyResult  # local import to avoid circular
@@ -361,18 +371,22 @@ class SemanticMaskingResult:
             "task_type":          self.task_type,
             "overall_risk_level": self.overall_risk_level,
             "session_id":         self.session_id,
+            "is_blocked":         self.is_blocked,
+            "block_reason":       self.block_reason,
             "summary": {
-                "masked":           len(self.masked_entities),
-                "retained":         len(self.retained_entities),
+                "masked":            len(self.masked_entities),
+                "retained":          len(self.retained_entities),
                 "approval_required": len(self.approval_required),
-                "approved":         len(self.approved_entities),
-                "review_required":  len(self.review_required),
+                "approved":          len(self.approved_entities),
+                "review_required":   len(self.review_required),
+                "blocked":           len(self.blocked_entities),
             },
             "masked_entities":    [e.to_dict() for e in self.masked_entities],
             "retained_entities":  [e.to_dict() for e in self.retained_entities],
             "approval_required":  [a.to_dict() for a in self.approval_required],
             "approved_entities":  [a.to_dict() for a in self.approved_entities],
             "review_required":    [a.to_dict() for a in self.review_required],
+            "blocked_entities":   [e.to_dict() for e in self.blocked_entities],
         }
 
 

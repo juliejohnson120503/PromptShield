@@ -32,6 +32,7 @@ def sanitize_prompt(request: SanitizeRequest):
             security_level_str=request.security_level or "BALANCED",
             approved_entity_ids=safe_approved,
             masked_entity_ids=request.masked_entity_ids,
+            context_hint=request.context_hint,
         )
     except HTTPException:
         raise

@@ -360,6 +360,7 @@ class SemanticMasker:
         approval_required: List[ApprovalRecord] = []
         approved_entities: List[ApprovalRecord] = []
         review_required:   List[ApprovalRecord] = []
+        blocked_entities:  List[EntityPolicyResult] = []
         ua_placeholder_map: Dict[int, str] = {}
         approved_ua_indices: Set[int] = set()
         effective_decisions: Dict[int, PolicyDecision] = {}
@@ -374,7 +375,15 @@ class SemanticMasker:
             user_approved = (eid in approved_ids)
             is_reg_pii = p.entity_type in REGULATED_NON_APPROVABLE_TYPES
 
-            if user_force_masked:
+            if decision == PolicyDecision.BLOCK:
+                # PolicyDecision.BLOCK is authoritative and cannot be overridden
+                if user_approved:
+                    logger.warning(
+                        "[SemanticMasker] Blocked approval override for PolicyDecision.BLOCK entity (%s)",
+                        p.entity_type.value,
+                    )
+                effective_decision = PolicyDecision.BLOCK
+            elif user_force_masked:
                 effective_decision = PolicyDecision.MASK
             elif decision in (PolicyDecision.MASK, PolicyDecision.REVIEW):
                 # Authoritative PolicyEngine MASK/REVIEW decisions must never be overridden by caller approvals.
@@ -398,7 +407,19 @@ class SemanticMasker:
 
             effective_decisions[idx] = effective_decision
 
-            if effective_decision == PolicyDecision.MASK:
+            if effective_decision == PolicyDecision.BLOCK:
+                ph = _get_or_create_placeholder(p)
+                self._store.store_mapping(
+                    session_id=sid, placeholder=ph,
+                    raw_value=p.entity_text, entity_type=p.entity_type,
+                    normalized_value=nv,
+                    entity_id=eid,
+                    policy_decision=effective_decision.value,
+                    disclosure_allowed=False,
+                )
+                blocked_entities.append(p)
+
+            elif effective_decision == PolicyDecision.MASK:
                 ph = _get_or_create_placeholder(p)
                 self._store.store_mapping(
                     session_id=sid, placeholder=ph,
@@ -483,7 +504,7 @@ class SemanticMasker:
                     continue
                 ua_ph = ua_placeholder_map.get(idx) or _get_or_create_placeholder(p)
                 replacements.append((p.start, p.end, ua_ph))
-            elif effective_decision in (PolicyDecision.MASK, PolicyDecision.REVIEW):
+            elif effective_decision in (PolicyDecision.MASK, PolicyDecision.REVIEW, PolicyDecision.BLOCK):
                 ph = placeholder_cache.get(key)
                 if ph:
                     replacements.append((p.start, p.end, ph))
@@ -503,6 +524,12 @@ class SemanticMasker:
             sanitized = sanitized[:start] + ph + sanitized[end:]
 
         mapping = self._store.get_mappings(sid)
+        is_blocked = len(blocked_entities) > 0
+        block_reason = (
+            "; ".join(dict.fromkeys(b.reason for b in blocked_entities))
+            if is_blocked
+            else None
+        )
 
         return SemanticMaskingResult(
             original_prompt=prompt,
@@ -516,6 +543,9 @@ class SemanticMasker:
             task_type=policy_report.task_type,
             overall_risk_level=policy_report.overall_risk_level.value,
             session_id=sid,
+            blocked_entities=blocked_entities,
+            is_blocked=is_blocked,
+            block_reason=block_reason,
         )
 
     def approve_and_remask(

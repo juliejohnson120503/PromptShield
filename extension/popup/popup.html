@@ -63,6 +63,28 @@
           <span class="level-sub">High risk only</span>
         </button>
       </div>
+      <div class="mini-toggles">
+        <label class="mini-toggle-row" title="Automatically mask and submit prompts when no manual approval, review, or block is required">
+          <div>
+            <span class="mini-toggle-title">Auto-Mask Safe Flows</span>
+            <span class="mini-toggle-desc">Skip modal when only MASK applies</span>
+          </div>
+          <label class="switch switch-sm">
+            <input type="checkbox" id="autoMaskToggle">
+            <span class="slider"></span>
+          </label>
+        </label>
+        <label class="mini-toggle-row" title="Block raw submission when the local backend is offline or times out">
+          <div>
+            <span class="mini-toggle-title">Fail-Closed Guard</span>
+            <span class="mini-toggle-desc">Halt raw prompt if backend offline</span>
+          </div>
+          <label class="switch switch-sm">
+            <input type="checkbox" id="failClosedToggle" checked>
+            <span class="slider"></span>
+          </label>
+        </label>
+      </div>
     </section>
 
     <!-- Live Stats -->

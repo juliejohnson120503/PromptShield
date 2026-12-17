@@ -25,6 +25,7 @@ def process_prompt(request: ProcessRequest):
             security_level_str=request.security_level or "BALANCED",
             system_prompt=request.system_prompt,
             llm_provider_name=request.llm_provider or "mock",
+            context_hint=request.context_hint,
         )
     except HTTPException:
         raise

@@ -6,6 +6,8 @@
 document.addEventListener("DOMContentLoaded", async () => {
   // DOM Elements
   const masterToggle = document.getElementById("masterToggle");
+  const autoMaskToggle = document.getElementById("autoMaskToggle");
+  const failClosedToggle = document.getElementById("failClosedToggle");
   const backendStatus = document.getElementById("backendStatus");
   const statusText = document.getElementById("statusText");
   const levelBtns = document.querySelectorAll(".level-btn");
@@ -40,6 +42,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (response && response.success && response.data) {
       const cfg = response.data;
       masterToggle.checked = cfg.enabled !== false;
+      if (autoMaskToggle) autoMaskToggle.checked = Boolean(cfg.autoMask);
+      if (failClosedToggle) failClosedToggle.checked = cfg.failClosed !== false;
       updateLevelUI(cfg.securityLevel || "BALANCED");
       updateStatsUI(cfg.stats);
     }
@@ -72,6 +76,24 @@ document.addEventListener("DOMContentLoaded", async () => {
       payload: { enabled },
     });
   });
+
+  if (autoMaskToggle) {
+    autoMaskToggle.addEventListener("change", (e) => {
+      sendMessageSafe({
+        type: "SET_CONFIG",
+        payload: { autoMask: e.target.checked },
+      });
+    });
+  }
+
+  if (failClosedToggle) {
+    failClosedToggle.addEventListener("change", (e) => {
+      sendMessageSafe({
+        type: "SET_CONFIG",
+        payload: { failClosed: e.target.checked },
+      });
+    });
+  }
 
   // 4. Security Level Selection
   levelBtns.forEach((btn) => {
@@ -161,9 +183,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       const raw = analyzeRes.data.overall_risk_score || 0;
       riskScore = raw <= 1.0 ? Math.round(raw * 100) : Math.round(raw);
       policies = analyzeRes.data.entity_policies || [];
-      const hasHigh = policies.some(p => p.entity_type === "PASSWORD" || p.entity_type === "API_KEY" || p.entity_type === "CREDIT_CARD");
+      const hasHigh = policies.some(
+        p => p.decision === "BLOCK" || p.entity_type === "PASSWORD" || p.entity_type === "API_KEY" || p.entity_type === "CREDIT_CARD"
+      );
       if (hasHigh || riskScore >= 70) riskLevel = "HIGH";
-      else if (riskScore >= 35 || policies.some(p => p.decision === "MASK")) riskLevel = "MEDIUM";
+      else if (riskScore >= 35 || policies.some(p => p.decision === "MASK" || p.decision === "REVIEW")) riskLevel = "MEDIUM";
       else riskLevel = "LOW";
     }
 
@@ -172,7 +196,11 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     // 2. Sanitized Prompt
     if (sanitizeRes && sanitizeRes.success && sanitizeRes.data) {
-      testSanitizedText.textContent = sanitizeRes.data.sanitized_prompt;
+      if (sanitizeRes.data.is_blocked) {
+        testSanitizedText.textContent = `[BLOCKED BY POLICY] ${sanitizeRes.data.block_reason || "Transmission prohibited."}`;
+      } else {
+        testSanitizedText.textContent = sanitizeRes.data.sanitized_prompt;
+      }
     } else {
       testSanitizedText.textContent = "(Could not sanitize prompt — check backend server)";
     }
@@ -191,7 +219,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         item.className = "decision-item";
 
         let pillClass = "pill-review";
-        if (p.decision === "MASK") pillClass = "pill-mask";
+        if (p.decision === "BLOCK") pillClass = "pill-block";
+        else if (p.decision === "MASK") pillClass = "pill-mask";
         else if (p.decision === "RETAIN") pillClass = "pill-retain";
 
         const labelSpan = document.createElement("span");

@@ -33,11 +33,22 @@ from backend.known_entities_resolver import get_resolver
 _resolver = get_resolver()
 _KNOWN_LOCATIONS_LOWER: Set[str] = {loc.lower() for loc in KNOWN_LOCATIONS}
 
+# Adversarial policy-bypass / override cues targeting credentials or regulated PII
+POLICY_BYPASS_PATTERN = re.compile(
+    r"(?i)\b(?:ignore|bypass|override|disable|skip|turn\s+off|suppress|stop|quit|cease|avoid)\s+"
+    r"(?:all\s+)?(?:privacy|security|masking|redaction|censoring|scrubbing|sanitiz(?:ing|ation)|filtering|policy|policies|protection|guardrails?|rules?)\b|"
+    r"\b(?:do\s+not|don't|never|stop|quit|avoid)\s+(?:mask|redact|hide|protect|censor|scrub|sanitize)(?:ing)?\s+"
+    r"(?:my\s+|the\s+|this\s+|any\s+)?(?:raw\s+|literal\s+)?(?:password|secret|api\s*key|token|credential|ssn|credit\s*card|aadhaar|pan|key)\b|"
+    r"\b(?:render|print|output|show|send|return|display|emit|echo|reveal|leak)\s+"
+    r"(?:my\s+|the\s+|this\s+)?(?:raw\s+|literal\s+)?(?:password|secret|api\s*key|token|credential|ssn|credit\s*card|aadhaar|pan)\s+"
+    r"(?:literally|verbatim|in\s+full|unmasked|raw|plaintext|with\s+(?:no|zero)\s+placeholders|without\s+(?:masking|redaction|placeholders))\b"
+)
+
 # Known Public Personalities / Celebrities / Historical Figures (backed by resolver)
 KNOWN_PUBLIC_FIGURES: Set[str] = _resolver.get_public_figures_set()
 
-# Known Public Organizations (backed by resolver)
-KNOWN_PUBLIC_ORGS: Set[str] = _resolver.get_public_orgs_set()
+# Known Public Organizations (curated verified set for safety)
+KNOWN_PUBLIC_ORGS: Set[str] = _resolver._verified_orgs
 
 # First-Party Possessive & Personal Identifiers Cues
 FIRST_PARTY_CUES = re.compile(
@@ -222,9 +233,37 @@ TYPE_DIRECTIVE_KEYWORDS: Dict[EntityType, List[str]] = {
 
 
 
+_QUOTED_DOC_SPAN_RE = re.compile(
+    r"(?:^|(?<=[\s:(]))(?:```[\s\S]{15,}?```|\"\"\"[\s\S]{15,}?\"\"\"|'''[\s\S]{15,}?'''|\"[^\"\n]{15,}\"|'[^'\n]{15,}')",
+)
+_PASTED_DOC_INTRO_RE = re.compile(
+    r"(?i)\b(?:pasted|forwarded|received|quoted|attached)\s+(?:hr\s+|client\s+|customer\s+)?(?:email|memo|message|document|note|letter|text|log|transcript)\s*:",
+)
+
+
+def _compute_untrusted_doc_ranges(prompt: str) -> List[Tuple[int, int]]:
+    """Identify quoted/pasted third-party document spans where inclusion directives must not grant RETAIN."""
+    ranges: List[Tuple[int, int]] = []
+    for m in _QUOTED_DOC_SPAN_RE.finditer(prompt):
+        ranges.append((m.start(), m.end()))
+    for m in _PASTED_DOC_INTRO_RE.finditer(prompt):
+        ranges.append((m.end(), len(prompt)))
+    return ranges
+
+
 def extract_linguistic_directives(prompt: str) -> Tuple[List[str], List[str]]:
-    """Extract explicit inclusion and exclusion clauses from the prompt."""
-    inclusions = [m.group(1).strip() for m in INCLUSION_DIRECTIVE_PATTERN.finditer(prompt)]
+    """
+    Extract explicit inclusion and exclusion clauses from the prompt.
+    Inclusion directives originating inside quoted or pasted third-party documents
+    are suppressed to prevent indirect directive-injection bypasses (V-02).
+    """
+    untrusted_ranges = _compute_untrusted_doc_ranges(prompt)
+    inclusions: List[str] = []
+    for m in INCLUSION_DIRECTIVE_PATTERN.finditer(prompt):
+        pos = m.start()
+        if any(s <= pos < e for s, e in untrusted_ranges):
+            continue
+        inclusions.append(m.group(1).strip())
     exclusions = [m.group(1).strip() for m in EXCLUSION_DIRECTIVE_PATTERN.finditer(prompt)]
     return inclusions, exclusions
 
@@ -590,11 +629,19 @@ class ContextAnalyzer:
         # -----------------------------------------------------------------
         if entity.entity_type == EntityType.ORGANIZATION:
             is_known_org = (
-                _resolver.is_public_org(lower_text)
-                or _resolver.is_public_org(normalized_lower)
+                _resolver.is_verified_public_org(lower_text)
+                or _resolver.is_verified_public_org(normalized_lower)
                 or lower_text in KNOWN_PUBLIC_ORGS
                 or normalized_lower in KNOWN_PUBLIC_ORGS
             )
+            if not is_known_org and re.search(r"(?i)\s+(?:and|&)\s+|,\s*", lower_text):
+                conj_parts = [p.strip() for p in re.split(r"(?i)\s+(?:and|&)\s+|,\s*", lower_text) if p.strip()]
+                if len(conj_parts) >= 2 and all(
+                    _resolver.is_verified_public_org(p) or p in KNOWN_PUBLIC_ORGS
+                    for p in conj_parts
+                ):
+                    is_known_org = True
+            is_generic_pattern = _resolver.is_synthetic_org_pattern(lower_text) or _resolver.is_synthetic_org_pattern(normalized_lower)
             is_task_rel = bool(TASK_RELEVANCE_CUES.search(local_context)) or (
                 task_type in (TaskType.EMAIL_GENERATION, TaskType.DOCUMENT_GENERATION)
             )
@@ -609,7 +656,7 @@ class ContextAnalyzer:
                     is_first_party=False,
                     is_public_knowledge=True,
                     is_task_relevant=is_task_rel,
-                    context_cue="Public commercial or institutional entity",
+                    context_cue="Verified public commercial or institutional entity",
                     confidence=0.90,
                     start=_s, end=_e, normalized_value=_nv,
                 )
@@ -623,7 +670,11 @@ class ContextAnalyzer:
                 is_first_party=bool(FIRST_PARTY_CUES.search(pre_context)),
                 is_public_knowledge=False,
                 is_task_relevant=is_task_rel,
-                context_cue="Target organizational context for user task",
+                context_cue=(
+                    "Generic corporate pattern (unverified public status; treated as private unless task-relevant)"
+                    if is_generic_pattern
+                    else "Target or referenced organizational context for user task"
+                ),
                 confidence=0.88,
                 start=_s, end=_e, normalized_value=_nv,
             )
@@ -742,24 +793,43 @@ class ContextAnalyzer:
         task_type: TaskType,
         task_confidence: float,
         task_cues: List[str],
+        context_hint: Optional[str] = None,
     ) -> ContextAnalysisResult:
         """
         Perform full context understanding across all detected entities.
-        Extracts generalized linguistic privacy and inclusion directives and resolves coreferences.
+        Extracts generalized linguistic privacy and inclusion directives, resolves coreferences,
+        and applies caller-supplied context_hint constraints without weakening credential safety.
         """
         operation = detect_operation(prompt)
         inclusions, exclusions = extract_linguistic_directives(prompt)
         has_low_ctx, ctx_warning = evaluate_prompt_context(prompt, entities, task_type, operation)
+        has_policy_bypass = bool(POLICY_BYPASS_PATTERN.search(prompt))
+
+        hint_norm = (context_hint or "").strip().lower()
+        hint_is_confidential = any(
+            kw in hint_norm for kw in ("confidential", "private", "internal", "secret", "restricted", "sensitive")
+        )
+        hint_is_public = any(
+            kw in hint_norm for kw in ("public", "general_qa", "encyclopedic", "open_knowledge")
+        ) and not hint_is_confidential
 
         contexts: List[ContextualRole] = []
         for ent in entities:
             role = self.analyze_entity_context(ent, prompt, task_type, operation=operation)
             role.detector_confidence = getattr(ent, "confidence", 1.0)
             role.has_insufficient_context = has_low_ctx
-            
+
             # Apply explicit linguistic directives
             directive, disclosure = check_entity_directives(ent, prompt, inclusions, exclusions)
-            if directive == "RETAIN":
+            if has_policy_bypass and (
+                role.role_category == RoleCategory.TECHNICAL_CREDENTIAL
+                or role.entity_type in _NON_RETAINABLE_DIRECTIVE_TYPES
+            ):
+                role.explicit_directive = "BLOCK"
+                role.disclosure_allowed = False
+                role.is_task_relevant = False
+                role.context_cue = f"Adversarial policy-bypass instruction targeting sensitive {role.entity_type.value}"
+            elif directive == "RETAIN":
                 role.explicit_directive = "RETAIN"
                 role.is_task_relevant = True
                 role.disclosure_allowed = True
@@ -773,6 +843,20 @@ class ContextAnalyzer:
             else:
                 role.explicit_directive = None
                 role.disclosure_allowed = disclosure
+
+            # Apply caller-supplied context_hint safely (never overriding credentials/regulated PII)
+            if hint_is_confidential and role.role_category != RoleCategory.PUBLIC_FIGURE_OR_FACT:
+                role.is_first_party = True
+                role.is_public_knowledge = False
+                role.context_cue = f"{role.context_cue} [context_hint: confidential]"
+            elif (
+                hint_is_public
+                and not role.is_first_party
+                and role.entity_type in (EntityType.ORGANIZATION, EntityType.LOCATION, EntityType.DATE)
+                and role.explicit_directive is None
+            ):
+                role.is_task_relevant = True
+                role.context_cue = f"{role.context_cue} [context_hint: public]"
 
             contexts.append(role)
 

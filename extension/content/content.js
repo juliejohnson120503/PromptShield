@@ -314,19 +314,87 @@
   }
 
   // 3. Core Interception Flow
+  function getExtensionConfig(callback) {
+    safeSendMessage({ type: "GET_CONFIG" }, (resp) => {
+      if (resp && resp.success && resp.data) {
+        callback({
+          enabled: resp.data.enabled !== false,
+          securityLevel: resp.data.securityLevel || "BALANCED",
+          autoMask: Boolean(resp.data.autoMask),
+          failClosed: resp.data.failClosed !== false,
+        });
+      } else {
+        callback({
+          enabled: true,
+          securityLevel: "BALANCED",
+          autoMask: false,
+          failClosed: true,
+        });
+      }
+    });
+  }
+
+  function renderFailClosedModal(promptText, inputElem, reasonText) {
+    const existing = document.getElementById("promptshield-overlay");
+    if (existing) existing.remove();
+
+    const overlay = document.createElement("div");
+    overlay.id = "promptshield-overlay";
+    overlay.innerHTML = `
+      <div id="promptshield-modal">
+        <div class="ps-modal-header">
+          <div class="ps-brand">
+            <div class="ps-logo-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <path d="M12 2L3 7V12C3 17.5 7 21.5 12 22C17 21.5 21 17.5 21 12V7L12 2Z" fill="#ffffff" fill-opacity="0.2" stroke="#ffffff" stroke-width="2"/>
+                <path d="M12 8V13M12 16H12.01" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="ps-title-group">
+              <h2>PROMPTSHIELD FAIL-CLOSED GUARD</h2>
+              <span>Local privacy backend unreachable — raw prompt halted</span>
+            </div>
+          </div>
+          <span class="ps-risk-pill ps-risk-high">UNVERIFIED</span>
+        </div>
+        <div class="ps-modal-body">
+          <div class="ps-block-alert">
+            <div class="ps-block-alert-title">Submission Halted to Prevent Unscanned Leakage</div>
+            <p class="ps-block-alert-msg">${escapeHtml(reasonText || "PromptShield backend could not be reached. Start the local server with 'python run_server.py' and retry.")}</p>
+          </div>
+        </div>
+        <div class="ps-modal-footer">
+          <button type="button" id="psBtnBypassOffline" class="ps-btn ps-btn-danger-ghost">Send Unprotected (Risk!)</button>
+          <div class="ps-btn-group-right">
+            <button type="button" id="psBtnCancelOffline" class="ps-btn ps-btn-ghost">Cancel & Edit</button>
+            <button type="button" id="psBtnRetryOffline" class="ps-btn ps-btn-primary">Retry Scan</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+
+    document.getElementById("psBtnCancelOffline").addEventListener("click", () => {
+      overlay.remove();
+      const targetInput = (inputElem && inputElem.isConnected) ? inputElem : (findPromptInput() || lastActiveInput);
+      if (targetInput) targetInput.focus();
+    });
+
+    document.getElementById("psBtnBypassOffline").addEventListener("click", () => {
+      overlay.remove();
+      const targetInput = (inputElem && inputElem.isConnected) ? inputElem : (findPromptInput() || lastActiveInput);
+      triggerDirectSubmit(promptText, targetInput);
+    });
+
+    document.getElementById("psBtnRetryOffline").addEventListener("click", () => {
+      overlay.remove();
+      processPromptInterception(promptText, inputElem);
+    });
+  }
+
   async function processPromptInterception(promptText, inputElem) {
     if (isIntercepting) return;
     isIntercepting = true;
-
-    // Conservative Client-Side Pre-Screening:
-    // If the prompt is unambiguously a benign general query, fast-pass immediately in 0 ms
-    if (canFastPassPrompt(promptText)) {
-      console.log("[PromptShield] Fast-pass: Benign general query detected. Submitting directly in 0 ms.");
-      safeSendMessage({ type: "RECORD_FAST_PASS" });
-      isIntercepting = false;
-      triggerDirectSubmit(promptText, inputElem);
-      return;
-    }
 
     // Check if extension context is valid
     if (!isExtensionContextValid()) {
@@ -334,79 +402,137 @@
       console.warn("[PromptShield] Extension context invalidated (extension was reloaded). Please refresh page (F5).");
       showMiniStatus("⚠️ Extension reloaded — please refresh page (F5)");
       setTimeout(hideMiniStatus, 3500);
-      triggerDirectSubmit(promptText, inputElem);
+      renderFailClosedModal(promptText, inputElem, "Extension runtime was reloaded. Refresh the page (F5) before sending.");
       return;
     }
 
-    const wordCount = promptText.trim().split(/\s+/).filter(Boolean).length;
-    if (wordCount > 200) {
-      showMiniStatus(`PromptShield Deep Scan (${wordCount} words)...`);
-    } else {
-      showMiniStatus("PromptShield Analyzing...");
-    }
-
-    // Adaptive safety timeout: gives sufficient window for deep neural scanning on long prompts (500+ words)
-    let completed = false;
-    const timeoutMs = wordCount > 200
-      ? Math.min(45000, 15000 + wordCount * 35)
-      : 12000;
-
-    const safetyTimer = setTimeout(() => {
-      if (!completed) {
-        completed = true;
+    getExtensionConfig((extCfg) => {
+      if (!extCfg.enabled) {
         isIntercepting = false;
-        hideMiniStatus();
-        console.warn(`[PromptShield] Analysis timeout after ${timeoutMs}ms (${wordCount} words). Releasing prompt directly.`);
         triggerDirectSubmit(promptText, inputElem);
+        return;
       }
-    }, timeoutMs);
 
-    safeSendMessage(
-      { type: "ANALYZE_PROMPT", payload: { prompt: promptText } },
-      (analyzeResponse) => {
-        if (completed) return;
-        completed = true;
-        clearTimeout(safetyTimer);
+      // Conservative Client-Side Pre-Screening (bypassed in STRICT mode so STRICT scans everything)
+      if (extCfg.securityLevel !== "STRICT" && canFastPassPrompt(promptText)) {
+        console.log("[PromptShield] Fast-pass: Benign general query detected. Submitting directly in 0 ms.");
+        safeSendMessage({ type: "RECORD_FAST_PASS" });
         isIntercepting = false;
-        hideMiniStatus();
-
-        if (!analyzeResponse || !analyzeResponse.success) {
-          const err = analyzeResponse?.error || "offline";
-          console.warn("[PromptShield] Analysis error or offline:", err);
-          if (err === "EXTENSION_CONTEXT_INVALIDATED" || (typeof err === "string" && (err.includes("context invalidated") || err.includes("reloaded")))) {
-            showMiniStatus("⚠️ Extension reloaded — please refresh page (F5)");
-          } else {
-            showMiniStatus("⚠️ PromptShield offline (start python run_server.py)");
-          }
-          setTimeout(hideMiniStatus, 3500);
-          triggerDirectSubmit(promptText, inputElem);
-          return;
-        }
-
-        if (analyzeResponse.bypassed) {
-          triggerDirectSubmit(promptText, inputElem);
-          return;
-        }
-
-        const data = analyzeResponse.data;
-        const entities = data.detected_entities || [];
-        const policies = data.entity_policies || [];
-        const needsProtection = policies.some(
-          p => p.decision === "MASK" || p.decision === "USER_APPROVAL"
-        );
-
-        // If no entities require masking or user approval, pass directly through!
-        if (!needsProtection || entities.length === 0) {
-          console.log("[PromptShield] No entities require protection. Passing prompt through.");
-          triggerDirectSubmit(promptText, inputElem);
-          return;
-        }
-
-        // Sensitive entities found! Display Security Modal
-        console.log(`[PromptShield] Intercepted prompt with ${entities.length} entities (${policies.filter(p => p.decision === 'MASK').length} to mask).`);
-        renderSecurityModal(data, promptText, inputElem);
+        triggerDirectSubmit(promptText, inputElem);
+        return;
       }
-    );
+
+      const wordCount = promptText.trim().split(/\s+/).filter(Boolean).length;
+      if (wordCount > 200) {
+        showMiniStatus(`PromptShield Deep Scan (${wordCount} words)...`);
+      } else {
+        showMiniStatus("PromptShield Analyzing...");
+      }
+
+      let completed = false;
+      const timeoutMs = wordCount > 200
+        ? Math.min(45000, 15000 + wordCount * 35)
+        : 12000;
+
+      const handleFailure = (reason) => {
+        if (extCfg.failClosed) {
+          renderFailClosedModal(promptText, inputElem, reason);
+        } else {
+          triggerDirectSubmit(promptText, inputElem);
+        }
+      };
+
+      const safetyTimer = setTimeout(() => {
+        if (!completed) {
+          completed = true;
+          isIntercepting = false;
+          hideMiniStatus();
+          console.warn(`[PromptShield] Analysis timeout after ${timeoutMs}ms (${wordCount} words).`);
+          handleFailure(`Prompt analysis timed out after ${Math.round(timeoutMs / 1000)}s. Local backend may be busy or offline.`);
+        }
+      }, timeoutMs);
+
+      safeSendMessage(
+        { type: "ANALYZE_PROMPT", payload: { prompt: promptText } },
+        (analyzeResponse) => {
+          if (completed) return;
+          completed = true;
+          clearTimeout(safetyTimer);
+          isIntercepting = false;
+          hideMiniStatus();
+
+          if (!analyzeResponse || !analyzeResponse.success) {
+            const err = analyzeResponse?.error || "offline";
+            console.warn("[PromptShield] Analysis error or offline:", err);
+            if (err === "EXTENSION_CONTEXT_INVALIDATED" || (typeof err === "string" && (err.includes("context invalidated") || err.includes("reloaded")))) {
+              showMiniStatus("⚠️ Extension reloaded — please refresh page (F5)");
+              setTimeout(hideMiniStatus, 3500);
+              handleFailure("Extension runtime context invalidated. Please refresh the page (F5).");
+            } else {
+              showMiniStatus("⚠️ PromptShield offline (start python run_server.py)");
+              setTimeout(hideMiniStatus, 3500);
+              handleFailure("PromptShield local backend is offline. Start 'python run_server.py' on 127.0.0.1:8000 and retry.");
+            }
+            return;
+          }
+
+          if (analyzeResponse.bypassed) {
+            triggerDirectSubmit(promptText, inputElem);
+            return;
+          }
+
+          const data = analyzeResponse.data;
+          const entities = data.detected_entities || [];
+          const policies = data.entity_policies || [];
+          const hasBlock = Boolean(data.is_blocked) || policies.some(p => p.decision === "BLOCK");
+          const hasReview = policies.some(p => p.decision === "REVIEW");
+          const hasApproval = policies.some(p => p.decision === "USER_APPROVAL");
+          const needsProtection = policies.some(
+            p => p.decision === "MASK" || p.decision === "USER_APPROVAL" || p.decision === "REVIEW" || p.decision === "BLOCK"
+          );
+
+          if (!needsProtection || entities.length === 0) {
+            console.log("[PromptShield] No entities require protection. Passing prompt through.");
+            triggerDirectSubmit(promptText, inputElem);
+            return;
+          }
+
+          // Auto-Mask Safe Flows: auto-sanitize when enabled and only MASK decisions apply
+          if (extCfg.autoMask && !hasBlock && !hasReview && !hasApproval && !data.has_insufficient_context) {
+            showMiniStatus("🛡️ Auto-masking sensitive entities...");
+            const maskIds = policies
+              .filter(p => p.decision === "MASK")
+              .map(p => p.entity_id || `${p.entity_type}:${p.entity_text}`);
+            safeSendMessage(
+              {
+                type: "SANITIZE_PROMPT",
+                payload: {
+                  prompt: promptText,
+                  approved_entity_ids: [],
+                  masked_entity_ids: maskIds,
+                },
+              },
+              (sanRes) => {
+                hideMiniStatus();
+                if (sanRes && sanRes.success && sanRes.data && !sanRes.data.is_blocked) {
+                  lastSessionId = sanRes.data.session_id;
+                  noSessionBackoffUntil = 0;
+                  showMiniStatus(`✓ Auto-Masked ${sanRes.data.masked_count || 0} item(s)!`);
+                  setTimeout(hideMiniStatus, 2000);
+                  triggerDirectSubmit(sanRes.data.sanitized_prompt, inputElem);
+                } else {
+                  renderSecurityModal(data, promptText, inputElem);
+                }
+              }
+            );
+            return;
+          }
+
+          console.log(`[PromptShield] Intercepted prompt with ${entities.length} entities.`);
+          renderSecurityModal(data, promptText, inputElem);
+        }
+      );
+    });
   }
 
   function triggerDirectSubmit(text, inputElem) {
@@ -550,6 +676,7 @@
     const hasCriticalOrHigh = policies.some(p => {
       const r = (p.risk_level || "").toUpperCase();
       return (
+        p.decision === "BLOCK" ||
         r === "CRITICAL" ||
         r === "HIGH" ||
         p.entity_type === "PASSWORD" ||
@@ -563,7 +690,7 @@
 
     if (hasCriticalOrHigh || riskScore >= 70) {
       riskLevel = "HIGH";
-    } else if (riskScore >= 35 || policies.some(p => p.decision === "MASK")) {
+    } else if (riskScore >= 35 || policies.some(p => p.decision === "MASK" || p.decision === "REVIEW")) {
       riskLevel = "MEDIUM";
     }
 
@@ -571,6 +698,7 @@
     overlay.id = "promptshield-overlay";
 
     const hasInsufficientContext = Boolean(analysisData.has_insufficient_context);
+    const isPromptBlocked = Boolean(analysisData.is_blocked) || policies.some(p => p.decision === "BLOCK");
     const firstEntityText = policies[0]?.entity_text || "this entity";
 
     // Track user approved entity IDs for release as literals, and user forced mask IDs
@@ -609,6 +737,14 @@
 
         <!-- Body -->
         <div class="ps-modal-body">
+          ${isPromptBlocked ? `
+            <div class="ps-block-alert">
+              <div class="ps-block-alert-title">🚫 Prompt Blocked by Privacy Policy</div>
+              <p class="ps-block-alert-msg">
+                ${escapeHtml(analysisData.block_reason || "This prompt triggered a hard policy block (e.g., policy-bypass instruction targeting sensitive credentials). Edit your prompt before sending.")}
+              </p>
+            </div>
+          ` : ""}
           ${hasInsufficientContext ? `
             <div class="ps-context-alert">
               <div class="ps-context-alert-header">
@@ -651,12 +787,20 @@
         p.entity_type === "CONNECTION_STRING" ||
         p.entity_type === "RECOVERY_CODE"
       );
+      const isBlockedEntity = p.decision === "BLOCK";
+      const isReview = p.decision === "REVIEW";
       const isUserApproval = p.decision === "USER_APPROVAL";
       const eid = p.entity_id || `${p.entity_type}:${p.entity_text}`;
 
       let badgeClass = "ps-badge-mask";
       let badgeText = "🔒 MASK TOKEN";
-      if (isUserApproval) {
+      if (isBlockedEntity) {
+        badgeClass = "ps-badge-block";
+        badgeText = "🚫 POLICY BLOCK";
+      } else if (isReview) {
+        badgeClass = "ps-badge-review";
+        badgeText = "🔍 REVIEW NEEDED";
+      } else if (isUserApproval) {
         badgeClass = "ps-badge-approval";
         badgeText = "⚠️ APPROVAL NEEDED";
       } else if (p.decision === "RETAIN") {
@@ -671,7 +815,9 @@
                       <span class="ps-entity-sub">${escapeHtml(String(p.entity_type || "UNKNOWN"))} • ${escapeHtml(p.rationale || "Evaluated by policy engine")}</span>
                     </div>
 
-                    ${isCredential ? `
+                    ${isBlockedEntity ? `
+                      <span class="ps-entity-decision-badge ps-badge-block">🚫 BLOCKED</span>
+                    ` : isCredential ? `
                       <span class="ps-entity-decision-badge ps-badge-mask">🔒 MANDATORY MASK</span>
                     ` : `
                       <div class="ps-approval-actions">
@@ -696,11 +842,11 @@
           <button type="button" id="psBtnBypass" class="ps-btn ps-btn-danger-ghost">Bypass & Send Raw</button>
           <div class="ps-btn-group-right">
             <button type="button" id="psBtnCancel" class="ps-btn ps-btn-ghost">${hasInsufficientContext ? "✏️ Add Context" : "Cancel & Edit"}</button>
-            <button type="button" id="psBtnSanitize" class="ps-btn ps-btn-primary">
+            <button type="button" id="psBtnSanitize" class="ps-btn ps-btn-primary" ${isPromptBlocked ? "disabled title='Prompt blocked by policy; remove blocked instruction or edit prompt'" : ""}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
               </svg>
-              Apply Protection & Send
+              ${isPromptBlocked ? "Blocked by Policy" : "Apply Protection & Send"}
             </button>
           </div>
         </div>

@@ -54,7 +54,7 @@ class EntityPolicySchema(BaseModel):
     entity_text: str = Field(..., description="The entity text evaluated")
     entity_type: str = Field(..., description="The entity type")
     risk_score: float = Field(..., description="Privacy risk score from 0 to 100")
-    decision: str = Field(..., description="Policy decision (MASK, RETAIN, USER_APPROVAL, REPLACE)")
+    decision: str = Field(..., description="Policy decision (MASK, RETAIN, USER_APPROVAL, REVIEW, BLOCK)")
     disclosure_allowed: bool = Field(..., description="Whether restoration in LLM output is permitted")
     rationale: str = Field(..., description="Human-readable explanation of the policy decision")
 
@@ -80,6 +80,9 @@ class AnalyzeResponse(BaseModel):
     entity_policies: List[EntityPolicySchema]
     overall_risk_score: float
     analysis_latency_ms: float
+    security_level: str = Field("BALANCED", description="Active security profile applied")
+    is_blocked: bool = Field(False, description="True if one or more entities triggered PolicyDecision.BLOCK")
+    block_reason: Optional[str] = Field(None, description="Explanation when prompt is blocked by policy")
     has_insufficient_context: bool = Field(False, description="True if prompt lacks operational task context")
     context_warning: Optional[str] = Field(None, description="Actionable guidance when context is missing")
 
@@ -92,6 +95,7 @@ class SanitizeRequest(BaseModel):
     security_level: Optional[str] = Field("BALANCED", max_length=32, description="Security level: STRICT, BALANCED, PERMISSIVE")
     approved_entity_ids: Optional[List[str]] = Field(None, max_length=500, description="Set of entity IDs approved by user ('<TYPE>:<value>')")
     masked_entity_ids: Optional[List[str]] = Field(None, max_length=500, description="Set of entity IDs explicitly masked by user ('<TYPE>:<value>')")
+    context_hint: Optional[str] = Field(None, max_length=2000, description="Optional caller-supplied context hint")
 
     @field_validator("session_id")
     @classmethod
@@ -119,6 +123,11 @@ class SanitizeResponse(BaseModel):
     has_pending_approvals: bool
     pending_approval_entities: List[EntityPolicySchema]
     latency_ms: float
+    security_level: str = Field("BALANCED", description="Active security profile applied")
+    review_count: int = Field(0, description="Number of entities flagged for REVIEW (masked by default)")
+    blocked_count: int = Field(0, description="Number of entities triggering PolicyDecision.BLOCK")
+    is_blocked: bool = Field(False, description="True if prompt triggered PolicyDecision.BLOCK")
+    block_reason: Optional[str] = Field(None, description="Explanation when prompt is blocked by policy")
     has_insufficient_context: bool = Field(False, description="True if prompt lacks operational task context")
     context_warning: Optional[str] = Field(None, description="Actionable guidance when context is missing")
 
@@ -159,6 +168,7 @@ class ProcessRequest(BaseModel):
     security_level: Optional[str] = Field("BALANCED", max_length=32, description="Security level: STRICT, BALANCED, PERMISSIVE")
     system_prompt: Optional[str] = Field(None, max_length=10_000, description="Optional system instruction for LLM")
     llm_provider: Optional[str] = Field("mock", max_length=32, description="LLM provider name ('mock', 'gemini', 'openai')")
+    context_hint: Optional[str] = Field(None, max_length=2000, description="Optional caller-supplied context hint")
 
     @field_validator("session_id")
     @classmethod
@@ -192,6 +202,10 @@ class ProcessResponse(BaseModel):
     blocked_count: int
     leakage_detected: bool
     total_latency_ms: float
+    security_level: str = Field("BALANCED", description="Active security profile applied")
+    llm_provider: str = Field("mock", description="LLM provider used for generation")
+    is_blocked: bool = Field(False, description="True if policy blocked external LLM dispatch")
+    block_reason: Optional[str] = Field(None, description="Reason when external LLM dispatch was blocked")
 
 
 # ── /policies ────────────────────────────────────────────────────────────────

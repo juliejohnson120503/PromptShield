@@ -234,6 +234,49 @@
   border: 1px solid rgba(245, 158, 11, 0.45) !important;
 }
 
+.ps-badge-review {
+  background: rgba(56, 189, 248, 0.18) !important;
+  color: #38bdf8 !important;
+  border: 1px solid rgba(56, 189, 248, 0.45) !important;
+}
+
+.ps-badge-block {
+  background: rgba(220, 38, 38, 0.25) !important;
+  color: #fca5a5 !important;
+  border: 1px solid rgba(248, 113, 113, 0.55) !important;
+}
+
+.ps-block-alert {
+  background: rgba(220, 38, 38, 0.14) !important;
+  border: 1px solid rgba(248, 113, 113, 0.45) !important;
+  border-radius: 10px !important;
+  padding: 12px 14px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+}
+
+.ps-block-alert-title {
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  color: #fca5a5 !important;
+  letter-spacing: 0.4px !important;
+  text-transform: uppercase !important;
+}
+
+.ps-block-alert-msg {
+  font-size: 12px !important;
+  color: #fee2e2 !important;
+  line-height: 1.45 !important;
+  margin: 0 !important;
+}
+
+.ps-btn-primary:disabled {
+  opacity: 0.45 !important;
+  cursor: not-allowed !important;
+  filter: none !important;
+}
+
 /* Insufficient Context Warning Card */
 .ps-context-alert {
   background: rgba(245, 158, 11, 0.1) !important;

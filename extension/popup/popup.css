@@ -501,6 +501,57 @@ textarea#testInput:focus {
   color: #38bdf8;
 }
 
+.pill-block {
+  background: rgba(220, 38, 38, 0.25);
+  color: #fca5a5;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+}
+
+.mini-toggles {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--bg-card-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mini-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.mini-toggle-title {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.mini-toggle-desc {
+  display: block;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.switch-sm {
+  width: 36px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.switch-sm .slider:before {
+  height: 14px;
+  width: 14px;
+}
+
+.switch-sm input:checked + .slider:before {
+  transform: translateX(16px);
+}
+
 /* Footer */
 .footer {
   text-align: center;

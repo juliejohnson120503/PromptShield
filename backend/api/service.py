@@ -12,7 +12,8 @@ from typing import Dict, List, Optional, Set, Tuple
 from fastapi import HTTPException
 
 from backend.core import PromptShieldCore
-from backend.models import TaskType, EntityType, RestorationPolicy
+from backend.models import TaskType, EntityType, RestorationPolicy, SecurityLevel
+from backend.llm_provider import BaseLLMProvider, MockLLMProvider, GeminiProvider, OpenAIProvider
 from backend.policy_engine import PolicyDecision, RiskLevel
 from backend.semantic_masker import filter_approved_entity_ids
 from backend.api.audit_logger import PrivacySafeAuditLogger
@@ -31,10 +32,36 @@ from backend.api.schemas import (
 logger = logging.getLogger("promptshield.service")
 
 
-class SecurityLevel(str, Enum):
-    STRICT = "STRICT"
-    BALANCED = "BALANCED"
-    PERMISSIVE = "PERMISSIVE"
+def _resolve_security_level(level_str: Optional[str]) -> SecurityLevel:
+    if not level_str:
+        return SecurityLevel.BALANCED
+    try:
+        return SecurityLevel(level_str.strip().upper())
+    except ValueError:
+        return SecurityLevel.BALANCED
+
+
+def _resolve_llm_provider(provider_name: Optional[str]) -> BaseLLMProvider:
+    norm = (provider_name or "mock").strip().lower()
+    if norm == "mock":
+        return MockLLMProvider()
+    if norm == "gemini":
+        provider = GeminiProvider()
+        if not provider.api_key:
+            raise HTTPException(
+                status_code=400,
+                detail="GeminiProvider requires GEMINI_API_KEY (or GOOGLE_API_KEY) environment variable.",
+            )
+        return provider
+    if norm == "openai":
+        provider = OpenAIProvider()
+        if not provider.api_key:
+            raise HTTPException(
+                status_code=400,
+                detail="OpenAIProvider requires OPENAI_API_KEY environment variable.",
+            )
+        return provider
+    raise HTTPException(status_code=400, detail=f"Unsupported llm_provider: {provider_name}")
 
 
 class PromptShieldService:
@@ -69,13 +96,18 @@ class PromptShieldService:
         context_hint: Optional[str] = None,
     ) -> AnalyzeResponse:
         t0 = time.perf_counter()
+        active_level = _resolve_security_level(security_level_str)
 
         # 1. Detection (Phase 1 — Run once)
         entities = self.shield.detector.detect(prompt)
-        # 2. Context (Phase 2 — Reuse detected entities)
-        context = self.shield.analyze_context(prompt, entities=entities)
-        # 3. Policy (Phase 3 — Reuse context result)
-        policy = self.shield.evaluate_policy(prompt, context_result=context)
+        # 2. Context (Phase 2 — Reuse detected entities + context_hint)
+        context = self.shield.analyze_context(
+            prompt, entities=entities, context_hint=context_hint
+        )
+        # 3. Policy (Phase 3 — Reuse context result + active SecurityLevel)
+        policy = self.shield.evaluate_policy(
+            prompt, context_result=context, security_level=active_level
+        )
         latency = (time.perf_counter() - t0) * 1000.0
 
         # Record audit
@@ -122,6 +154,9 @@ class PromptShieldService:
             entity_policies=policy_schemas,
             overall_risk_score=round(overall_risk, 1),
             analysis_latency_ms=round(latency, 2),
+            security_level=active_level.value,
+            is_blocked=policy.is_blocked,
+            block_reason=policy.block_reason,
             has_insufficient_context=policy.has_insufficient_context,
             context_warning=policy.context_warning,
         )
@@ -133,8 +168,10 @@ class PromptShieldService:
         security_level_str: str = "BALANCED",
         approved_entity_ids: Optional[List[str]] = None,
         masked_entity_ids: Optional[List[str]] = None,
+        context_hint: Optional[str] = None,
     ) -> SanitizeResponse:
         t0 = time.perf_counter()
+        active_level = _resolve_security_level(security_level_str)
 
         filtered_approved = filter_approved_entity_ids(
             approved_entity_ids,
@@ -143,9 +180,11 @@ class PromptShieldService:
         )
         approved_set = set(filtered_approved) if filtered_approved else None
         masked_set = set(masked_entity_ids) if masked_entity_ids else None
-        
-        # Evaluate policy once and pass into sanitize to avoid redundant detection
-        policy_eval = self.shield.evaluate_policy(prompt)
+
+        # Evaluate policy once with active SecurityLevel and pass into sanitize
+        policy_eval = self.shield.evaluate_policy(
+            prompt, security_level=active_level, context_hint=context_hint
+        )
         mask_res = self.shield.sanitize(
             prompt=prompt,
             session_id=session_id,
@@ -156,7 +195,9 @@ class PromptShieldService:
         latency = (time.perf_counter() - t0) * 1000.0
 
         self.audit.record_request("/sanitize", latency)
-        self.audit.record_masking(len(mask_res.masked_entities))
+        self.audit.record_masking(
+            len(mask_res.masked_entities) + len(mask_res.review_required) + len(mask_res.blocked_entities)
+        )
 
         pending_schemas = [
             EntityPolicySchema(
@@ -181,6 +222,11 @@ class PromptShieldService:
             has_pending_approvals=len(mask_res.approval_required) > 0,
             pending_approval_entities=pending_schemas,
             latency_ms=round(latency, 2),
+            security_level=active_level.value,
+            review_count=len(mask_res.review_required),
+            blocked_count=len(mask_res.blocked_entities),
+            is_blocked=mask_res.is_blocked,
+            block_reason=mask_res.block_reason,
             has_insufficient_context=policy_eval.has_insufficient_context,
             context_warning=policy_eval.context_warning,
         )
@@ -318,13 +364,19 @@ class PromptShieldService:
         security_level_str: str = "BALANCED",
         system_prompt: Optional[str] = None,
         llm_provider_name: str = "mock",
+        context_hint: Optional[str] = None,
     ) -> ProcessResponse:
         t0 = time.perf_counter()
+        active_level = _resolve_security_level(security_level_str)
+        provider = _resolve_llm_provider(llm_provider_name)
 
         exchange = self.shield.execute_and_restore(
             prompt=prompt,
             session_id=session_id,
             system_prompt=system_prompt,
+            security_level=active_level,
+            context_hint=context_hint,
+            llm_provider=provider,
         )
         latency = (time.perf_counter() - t0) * 1000.0
 
@@ -334,13 +386,19 @@ class PromptShieldService:
         blocked_count = len(blocked_phs)
 
         self.audit.record_request("/process", latency)
-        self.audit.record_masking(len(exchange.masking_result.masked_entities))
+        self.audit.record_masking(
+            len(exchange.masking_result.masked_entities)
+            + len(exchange.masking_result.review_required)
+            + len(exchange.masking_result.blocked_entities)
+        )
         self.audit.record_restoration(restored_count, blocked_count)
 
         detected_count = (
             len(exchange.masking_result.masked_entities)
             + len(exchange.masking_result.retained_entities)
             + len(exchange.masking_result.approval_required)
+            + len(exchange.masking_result.review_required)
+            + len(exchange.masking_result.blocked_entities)
         )
 
         leakage_detected = (
@@ -357,9 +415,13 @@ class PromptShieldService:
             detected_entities_count=detected_count,
             masked_count=len(exchange.masking_result.masked_entities),
             restored_count=restored_count,
-            blocked_count=blocked_count,
+            blocked_count=blocked_count + len(exchange.masking_result.blocked_entities),
             leakage_detected=leakage_detected,
             total_latency_ms=round(latency, 2),
+            security_level=active_level.value,
+            llm_provider=(llm_provider_name or "mock").strip().lower(),
+            is_blocked=exchange.masking_result.is_blocked,
+            block_reason=exchange.masking_result.block_reason,
         )
 
     def get_policies(self) -> PolicyListResponse:
