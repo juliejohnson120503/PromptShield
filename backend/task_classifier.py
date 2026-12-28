@@ -24,6 +24,7 @@ import re
 from collections import Counter
 from typing import Tuple, List, Dict, Optional
 from backend.models import TaskType
+from backend.semantic_task_classifier import SemanticTaskClassifier, SemanticTaskResult
 
 
 # Intent patterns and keyword indicators for each task category
@@ -113,6 +114,7 @@ TASK_PROTOTYPES: Dict[TaskType, List[str]] = {
         "draft an academic essay blog article or software engineer resume",
         "prepare a structured business policy memo or project charter",
         "author a detailed compliance handbook and onboarding document",
+        "author a formal project report or corporate business memorandum",
     ],
     TaskType.INCIDENT_REPORT: [
         "investigate why the payment service crashed and document root cause",
@@ -233,12 +235,17 @@ _SEMANTIC_INDEX = _SemanticPrototypeIndex(TASK_PROTOTYPES)
 
 class TaskClassifier:
     """
-    Hybrid task classifier combining deterministic regex cues, local semantic
-    prototype cosine similarity (word + subword n-gram TF-IDF), and optional context hints.
+    Hybrid task classifier combining:
+      1. Deterministic regex cues (with self-intro guard against GENERAL_CHAT hijack)
+      2. Local subword + word TF-IDF prototype cosine similarity
+      3. Neural zero-shot multi-task semantic classification (via shared GLiNER2 DeBERTa-v2)
+      4. Calibrated uncertainty estimation and optional caller context_hint
     """
 
-    def __init__(self) -> None:
+    def __init__(self, use_neural: bool = True) -> None:
         self._semantic_index = _SEMANTIC_INDEX
+        self._use_neural = use_neural
+        self._neural_classifier = SemanticTaskClassifier(use_neural=use_neural)
 
     def _resolve_hint_task(self, context_hint: Optional[str]) -> Optional[TaskType]:
         if not context_hint or not context_hint.strip():
@@ -251,23 +258,15 @@ class TaskClassifier:
         except ValueError:
             return None
 
-    def classify(
-        self, prompt: str, context_hint: Optional[str] = None
-    ) -> Tuple[TaskType, float, List[str]]:
-        """
-        Evaluate prompt and optional context_hint, returning
-        (TaskType, confidence, matching_cues).
-        """
-        cleaned = prompt.strip()
-        if not cleaned:
-            return TaskType.GENERAL_CHAT, 1.0, ["empty_prompt"]
-
+    def _compute_symbolic_scores(
+        self, cleaned: str, context_hint: Optional[str] = None
+    ) -> Tuple[Dict[TaskType, float], Dict[TaskType, List[str]], Optional[TaskType], TaskType, float]:
         scores: Dict[TaskType, float] = {t: 0.0 for t in TaskType}
         detected_cues: Dict[TaskType, List[str]] = {t: [] for t in TaskType}
 
         # 1. Deterministic regex pattern scoring
         for task_type, patterns in TASK_PATTERNS.items():
-            for pattern in patterns:
+            for idx, pattern in enumerate(patterns):
                 matches = pattern.findall(cleaned)
                 if matches:
                     weight = 3.0 if task_type in (
@@ -277,6 +276,10 @@ class TaskClassifier:
                         TaskType.SUMMARIZATION,
                         TaskType.INCIDENT_REPORT,
                     ) else 2.0
+                    # Do not let a self-intro ('My name is...' / 'I am...') alone score
+                    # as GENERAL_CHAT with heavy weight when downstream patterns appear.
+                    if task_type == TaskType.GENERAL_CHAT and idx == 1:
+                        weight = 0.6
                     scores[task_type] += weight * len(matches)
                     detected_cues[task_type].append(pattern.pattern)
 
@@ -288,10 +291,14 @@ class TaskClassifier:
 
         for t, sim in sem_scores.items():
             if sim >= 0.10:
-                # Add semantic contribution without overriding strong explicit regex cues
                 scores[t] += sim * 4.5
                 if sim >= 0.14:
                     detected_cues[t].append(f"semantic_similarity:{sim:.3f}")
+
+        # Suppress weak GENERAL_CHAT self-intro score when any substantive task matched
+        non_chat_peak = max((v for k, v in scores.items() if k != TaskType.GENERAL_CHAT), default=0.0)
+        if non_chat_peak >= 1.2 and scores[TaskType.GENERAL_CHAT] < 2.0:
+            scores[TaskType.GENERAL_CHAT] *= 0.25
 
         # 3. Optional caller-supplied context_hint boost
         hint_task = self._resolve_hint_task(context_hint)
@@ -299,24 +306,112 @@ class TaskClassifier:
             scores[hint_task] += 2.5
             detected_cues[hint_task].append(f"context_hint:{hint_task.value}")
 
+        return scores, detected_cues, hint_task, best_sem_task, best_sem_score
+
+    def classify_detailed(
+        self, prompt: str, context_hint: Optional[str] = None
+    ) -> SemanticTaskResult:
+        """
+        Return full SemanticTaskResult with fine-grained 15-class intent,
+        discourse/authorship probabilities, entropy, margin, and uncertainty flag.
+        """
+        cleaned = prompt.strip()
+        if not cleaned:
+            return SemanticTaskResult(
+                task_type=TaskType.GENERAL_CHAT,
+                semantic_intent="general_chat",
+                confidence=1.0,
+                cues=["empty_prompt"],
+                entropy=0.0,
+                margin=1.0,
+                is_uncertain=False,
+                source="symbolic",
+            )
+
+        scores, detected_cues, hint_task, best_sem_task, best_sem_score = self._compute_symbolic_scores(
+            cleaned, context_hint=context_hint
+        )
+
+        # Neural-symbolic fusion when neural semantic engine is active
+        if self._use_neural:
+            result = self._neural_classifier.predict(
+                cleaned, scores, detected_cues, hint_task=hint_task
+            )
+            if result.source == "hybrid_neural":
+                return result
+
+        # Symbolic + TF-IDF deterministic fallback
         best_task = max(scores, key=lambda t: scores[t])
         best_score = scores[best_task]
 
         if best_score >= 1.5 or (best_score > 0 and any("semantic_similarity:" not in c for c in detected_cues[best_task])):
             confidence = min(0.95, 0.65 + 0.08 * best_score)
-            return best_task, round(confidence, 4), detected_cues[best_task]
+            return SemanticTaskResult(
+                task_type=best_task,
+                semantic_intent=best_task.value.lower(),
+                confidence=round(confidence, 4),
+                cues=detected_cues[best_task],
+                entropy=0.25,
+                margin=0.40,
+                is_uncertain=False,
+                source="tfidf_symbolic",
+            )
 
-        # Prioritize strong semantic intent over bare punctuation heuristic when non-chat wins cleanly
         if best_sem_score >= 0.12 and best_sem_task != TaskType.GENERAL_CHAT:
             confidence = min(0.88, 0.58 + best_sem_score)
-            return best_sem_task, round(confidence, 4), [f"semantic_similarity:{best_sem_score:.3f}"]
+            return SemanticTaskResult(
+                task_type=best_sem_task,
+                semantic_intent=best_sem_task.value.lower(),
+                confidence=round(confidence, 4),
+                cues=[f"semantic_similarity:{best_sem_score:.3f}"],
+                entropy=0.45,
+                margin=0.20,
+                is_uncertain=False,
+                source="tfidf_symbolic",
+            )
 
-        # If question mark is present and no stronger semantic task matched, default to GENERAL_QA
         if "?" in cleaned:
-            return TaskType.GENERAL_QA, 0.70, ["question_mark_structure"]
+            return SemanticTaskResult(
+                task_type=TaskType.GENERAL_QA,
+                semantic_intent="question_answering",
+                confidence=0.70,
+                cues=["question_mark_structure"],
+                entropy=0.50,
+                margin=0.15,
+                is_uncertain=False,
+                source="tfidf_symbolic",
+            )
 
         if best_sem_score >= 0.10:
             confidence = min(0.85, 0.58 + best_sem_score)
-            return best_sem_task, round(confidence, 4), [f"semantic_similarity:{best_sem_score:.3f}"]
+            return SemanticTaskResult(
+                task_type=best_sem_task,
+                semantic_intent=best_sem_task.value.lower(),
+                confidence=round(confidence, 4),
+                cues=[f"semantic_similarity:{best_sem_score:.3f}"],
+                entropy=0.55,
+                margin=0.12,
+                is_uncertain=True,
+                source="tfidf_symbolic",
+            )
 
-        return TaskType.GENERAL_CHAT, 0.60, ["fallback_conversational"]
+        return SemanticTaskResult(
+            task_type=TaskType.GENERAL_CHAT,
+            semantic_intent="AMBIGUOUS",
+            confidence=0.55,
+            cues=["fallback_conversational"],
+            entropy=0.85,
+            margin=0.05,
+            is_uncertain=True,
+            source="tfidf_symbolic",
+        )
+
+    def classify(
+        self, prompt: str, context_hint: Optional[str] = None
+    ) -> Tuple[TaskType, float, List[str]]:
+        """
+        Evaluate prompt and optional context_hint, returning
+        (TaskType, confidence, matching_cues).
+        """
+        res = self.classify_detailed(prompt, context_hint=context_hint)
+        return res.task_type, res.confidence, res.cues

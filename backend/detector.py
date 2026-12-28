@@ -169,34 +169,31 @@ class SensitiveDataDetector:
 
         candidates: List[DetectedEntity] = []
 
-        # 1. Structured / deterministic regex detection (fast, synchronous on main thread < 1 ms)
-        regex_results = self._regex.detect(target_prompt)
-        candidates.extend(regex_results)
-        logger.debug("[Detector] Regex found %d candidates.", len(regex_results))
-
-        # 2. Concurrently execute heavy detectors (Presidio, GLiNER2, and spaCy)
-        futures = []
+        # 1. Fast CPU deterministic & statistical detectors (regex + Presidio + spaCy) run
+        # sequentially before GLiNER2 to avoid OpenMP/MKL vs Python worker thread contention.
+        candidates.extend(self._regex.detect(target_prompt))
 
         if self._presidio is not None:
-            futures.append(self._executor.submit(self._presidio.detect, target_prompt))
-
-        if self._gliner2 is not None and self._gliner2.is_available():
-            futures.append(self._executor.submit(self._gliner2.detect, target_prompt))
+            try:
+                candidates.extend(self._presidio.detect(target_prompt))
+            except Exception as exc:
+                logger.warning("[Detector] Presidio detection failed: %s", exc)
 
         if self._spacy_ner is not None:
-            futures.append(self._executor.submit(self._spacy_ner.detect, target_prompt))
+            try:
+                candidates.extend(self._spacy_ner.detect(target_prompt))
+            except Exception as exc:
+                logger.warning("[Detector] spaCy detection failed: %s", exc)
         else:
             from backend.spacy_detector import HeuristicNERDetector
-            heuristic_det = HeuristicNERDetector()
-            futures.append(self._executor.submit(heuristic_det.detect, target_prompt))
+            candidates.extend(HeuristicNERDetector().detect(target_prompt))
 
-        # Collect results from all concurrent subsystems
-        for future in futures:
+        # 2. Deep neural GLiNER2-PII owns full CPU thread pool uncontested
+        if self._gliner2 is not None and self._gliner2.is_available():
             try:
-                sub_results = future.result()
-                candidates.extend(sub_results)
+                candidates.extend(self._gliner2.detect(target_prompt))
             except Exception as exc:
-                logger.warning("[Detector] Subsystem detection failed in worker thread: %s", exc)
+                logger.warning("[Detector] GLiNER2 detection failed: %s", exc)
 
         # 3. Fusion: deduplicate, resolve overlaps, sort
         fused = self._fusion.fuse(candidates, target_prompt)
@@ -210,6 +207,52 @@ class SensitiveDataDetector:
             len(candidates), len(fused),
         )
         return fused
+
+    def detect_batch(self, prompts: List[str], batch_size: int = 8) -> List[List[DetectedEntity]]:
+        """Batch-detect entities across multiple prompts using batched GLiNER2 inference."""
+        if not prompts:
+            return []
+        targets: List[str] = []
+        offset_maps: List[Optional[List[int]]] = []
+        for p in prompts:
+            if not p or not p.strip():
+                targets.append("")
+                offset_maps.append(None)
+                continue
+            clean_p, omap = canonicalize_adversarial_text(p)
+            targets.append(clean_p if omap is not None else p)
+            offset_maps.append(omap)
+
+        gliner_batches: List[List[DetectedEntity]] = (
+            self._gliner2.detect_batch(targets, batch_size=batch_size)
+            if (self._gliner2 is not None and self._gliner2.is_available())
+            else [[] for _ in prompts]
+        )
+
+        heuristic_fallback = None
+        if self._spacy_ner is None:
+            from backend.spacy_detector import HeuristicNERDetector
+            heuristic_fallback = HeuristicNERDetector()
+
+        results: List[List[DetectedEntity]] = []
+        for orig_p, target_p, omap, gl_ents in zip(prompts, targets, offset_maps, gliner_batches):
+            if not target_p:
+                results.append([])
+                continue
+            cands: List[DetectedEntity] = []
+            cands.extend(self._regex.detect(target_p))
+            if self._presidio is not None:
+                cands.extend(self._presidio.detect(target_p))
+            if self._spacy_ner is not None:
+                cands.extend(self._spacy_ner.detect(target_p))
+            elif heuristic_fallback is not None:
+                cands.extend(heuristic_fallback.detect(target_p))
+            cands.extend(gl_ents)
+            fused = self._fusion.fuse(cands, target_p)
+            if omap is not None:
+                fused = remap_entity_offsets(fused, orig_p, omap)
+            results.append(fused)
+        return results
 
     @staticmethod
     def format_explainable_report(entities: List[DetectedEntity]) -> str:

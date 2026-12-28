@@ -1,0 +1,3597 @@
+[
+  {
+    "id": "RAND200_PII_002",
+    "has_pii": true,
+    "text": "Summarize the delay note from Ironclad Packaging LLC coordinator Farah Richter based in Aarhus.",
+    "entities": [
+      {
+        "label": "ORGANIZATION",
+        "text": "Ironclad Packaging LLC",
+        "start": 30,
+        "end": 52
+      },
+      {
+        "label": "PERSON",
+        "text": "Farah Richter",
+        "start": 65,
+        "end": 78
+      },
+      {
+        "label": "LOCATION",
+        "text": "Aarhus",
+        "start": 88,
+        "end": 94
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_032",
+    "has_pii": true,
+    "text": "Risk brief: Kieran Delgado (Harborview Diagnostics Inc.) flagged late audit receipts on 1976-05-26.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Kieran Delgado",
+        "start": 12,
+        "end": 26
+      },
+      {
+        "label": "ORGANIZATION",
+        "text": "Harborview Diagnostics Inc.",
+        "start": 28,
+        "end": 55
+      },
+      {
+        "label": "DATE",
+        "text": "1976-05-26",
+        "start": 88,
+        "end": 98
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_097",
+    "has_pii": true,
+    "text": "hey can you resend the invoice to Rafael Danesh at rafael.danesh@boreal-freight.example before 5pm?",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Rafael Danesh",
+        "start": 34,
+        "end": 47
+      },
+      {
+        "label": "EMAIL",
+        "text": "rafael.danesh@boreal-freight.example",
+        "start": 51,
+        "end": 87
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_096",
+    "has_pii": true,
+    "text": "Draft a cover letter for me, Kieran Haddad, applying to Clearwater Telemetry Partners while keeping my number +44-20-7946-1587 masked.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Kieran Haddad",
+        "start": 29,
+        "end": 42
+      },
+      {
+        "label": "ORGANIZATION",
+        "text": "Clearwater Telemetry Partners",
+        "start": 56,
+        "end": 85
+      },
+      {
+        "label": "PHONE",
+        "text": "+44-20-7946-1587",
+        "start": 110,
+        "end": 126
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_047",
+    "has_pii": false,
+    "text": "Explain how release v2.0.1 improves compression throughput without extra memory.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_131",
+    "has_pii": true,
+    "text": "Transfer payout to Idris Gallagher IBAN NL91ABNA0417164300 (MAC 02:1B:44:11:3A:63).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Idris Gallagher",
+        "start": 19,
+        "end": 34
+      },
+      {
+        "label": "BANK_ACCOUNT",
+        "text": "NL91ABNA0417164300",
+        "start": 40,
+        "end": 58
+      },
+      {
+        "label": "MAC_ADDRESS",
+        "text": "02:1B:44:11:3A:63",
+        "start": 64,
+        "end": 81
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_055",
+    "has_pii": true,
+    "text": "hey can you resend the invoice to Yuki Mansouri at yuki.mansouri@redwood-semi.example before 5pm?",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Yuki Mansouri",
+        "start": 34,
+        "end": 47
+      },
+      {
+        "label": "EMAIL",
+        "text": "yuki.mansouri@redwood-semi.example",
+        "start": 51,
+        "end": 85
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_017",
+    "has_pii": true,
+    "text": "Transfer payout to Arlo Halvorsen IBAN NL91ABNA0417164300 (MAC 02:1B:44:11:3A:38).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Arlo Halvorsen",
+        "start": 19,
+        "end": 33
+      },
+      {
+        "label": "BANK_ACCOUNT",
+        "text": "NL91ABNA0417164300",
+        "start": 39,
+        "end": 57
+      },
+      {
+        "label": "MAC_ADDRESS",
+        "text": "02:1B:44:11:3A:38",
+        "start": 63,
+        "end": 80
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_029",
+    "has_pii": true,
+    "text": "Order ORD-40129 billed to Paloma Morimoto via card 4539-1357-8515-4267 bounced.",
+    "entities": [
+      {
+        "label": "ORDER_ID",
+        "text": "ORD-40129",
+        "start": 6,
+        "end": 15
+      },
+      {
+        "label": "PERSON",
+        "text": "Paloma Morimoto",
+        "start": 26,
+        "end": 41
+      },
+      {
+        "label": "CREDIT_CARD",
+        "text": "4539-1357-8515-4267",
+        "start": 51,
+        "end": 70
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_101",
+    "has_pii": true,
+    "text": "Order ORD-40201 billed to Astrid Haddad via card 4539-9023-2720-3310 bounced.",
+    "entities": [
+      {
+        "label": "ORDER_ID",
+        "text": "ORD-40201",
+        "start": 6,
+        "end": 15
+      },
+      {
+        "label": "PERSON",
+        "text": "Astrid Haddad",
+        "start": 26,
+        "end": 39
+      },
+      {
+        "label": "CREDIT_CARD",
+        "text": "4539-9023-2720-3310",
+        "start": 49,
+        "end": 68
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_033",
+    "has_pii": false,
+    "text": "If a batch job processes 2357 records at $7.43 per GB, calculate total cost today.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_092",
+    "has_pii": true,
+    "text": "Summarize the delay note from Solstice Maritime GmbH coordinator Rafael Haddad based in Bilbao.",
+    "entities": [
+      {
+        "label": "ORGANIZATION",
+        "text": "Solstice Maritime GmbH",
+        "start": 30,
+        "end": 52
+      },
+      {
+        "label": "PERSON",
+        "text": "Rafael Haddad",
+        "start": 65,
+        "end": 78
+      },
+      {
+        "label": "LOCATION",
+        "text": "Bilbao",
+        "start": 88,
+        "end": 94
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_023",
+    "has_pii": false,
+    "text": "Should a recipe calling for 5 fresh apples use honeycrisp or granny smith in May?",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_044",
+    "has_pii": true,
+    "text": "Risk brief: Arlo Nystrom (Stonebridge Packaging Partners) flagged late audit receipts on 1972-06-04.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Arlo Nystrom",
+        "start": 12,
+        "end": 24
+      },
+      {
+        "label": "ORGANIZATION",
+        "text": "Stonebridge Packaging Partners",
+        "start": 26,
+        "end": 56
+      },
+      {
+        "label": "DATE",
+        "text": "1972-06-04",
+        "start": 89,
+        "end": 99
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_065",
+    "has_pii": true,
+    "text": "Resolve support ticket TKT-60165 for customer CUST-30165 at +1-585-555-4561.",
+    "entities": [
+      {
+        "label": "TICKET_ID",
+        "text": "TKT-60165",
+        "start": 23,
+        "end": 32
+      },
+      {
+        "label": "CUSTOMER_ID",
+        "text": "CUST-30165",
+        "start": 46,
+        "end": 56
+      },
+      {
+        "label": "PHONE",
+        "text": "+1-585-555-4561",
+        "start": 60,
+        "end": 75
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_093",
+    "has_pii": true,
+    "text": "Audit snippet: db_uri=postgresql://svc193:Pw!80OUBjA@db193.internal:5432/appdb should be rotated.",
+    "entities": [
+      {
+        "label": "CONNECTION_STRING",
+        "text": "postgresql://svc193:Pw!80OUBjA@db193.internal:5432/appdb",
+        "start": 22,
+        "end": 78
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_004",
+    "has_pii": true,
+    "text": "Verify coverage for member Zara Benitez, health ID HIN-800104, passport P7000104.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Zara Benitez",
+        "start": 27,
+        "end": 39
+      },
+      {
+        "label": "HEALTH_INSURANCE_ID",
+        "text": "HIN-800104",
+        "start": 51,
+        "end": 61
+      },
+      {
+        "label": "PASSPORT",
+        "text": "P7000104",
+        "start": 72,
+        "end": 80
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_099",
+    "has_pii": true,
+    "text": "Why is service 198.51.220.196 returning HTTP 401 for api_key=sk-proj-QIiIpFR3JVCKMbF3B03uHwRG4h55?",
+    "entities": [
+      {
+        "label": "IP_ADDRESS",
+        "text": "198.51.220.196",
+        "start": 15,
+        "end": 29
+      },
+      {
+        "label": "API_KEY",
+        "text": "sk-proj-QIiIpFR3JVCKMbF3B03uHwRG4h55",
+        "start": 61,
+        "end": 97
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_082",
+    "has_pii": true,
+    "text": "Lease agreement: tenant Farah Choudhary lives at 1940 Willowbrook Ave, Fukuoka, WA 98109 (SSN 265-26-1314).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Farah Choudhary",
+        "start": 24,
+        "end": 39
+      },
+      {
+        "label": "ADDRESS",
+        "text": "1940 Willowbrook Ave, Fukuoka, WA 98109",
+        "start": 49,
+        "end": 88
+      },
+      {
+        "label": "NATIONAL_ID",
+        "text": "265-26-1314",
+        "start": 94,
+        "end": 105
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_051",
+    "has_pii": true,
+    "text": "Why is service 198.51.53.97 returning HTTP 401 for api_key=sk-proj-rMkEy4XhKPfJLScFJAwoAdju7VrJ?",
+    "entities": [
+      {
+        "label": "IP_ADDRESS",
+        "text": "198.51.53.97",
+        "start": 15,
+        "end": 27
+      },
+      {
+        "label": "API_KEY",
+        "text": "sk-proj-rMkEy4XhKPfJLScFJAwoAdju7VrJ",
+        "start": 59,
+        "end": 95
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_017",
+    "has_pii": false,
+    "text": "Draft a brief checklist for conducting a constructive technical architecture code review.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_117",
+    "has_pii": true,
+    "text": "Developer leaked token ghp_aVwBV2UFKrMM0SUVMvljluiw9eQiZfj3JAGR while debugging host 198.51.194.25.",
+    "entities": [
+      {
+        "label": "ACCESS_TOKEN",
+        "text": "ghp_aVwBV2UFKrMM0SUVMvljluiw9eQiZfj3JAGR",
+        "start": 23,
+        "end": 63
+      },
+      {
+        "label": "IP_ADDRESS",
+        "text": "198.51.194.25",
+        "start": 85,
+        "end": 98
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_088",
+    "has_pii": true,
+    "text": "Lease agreement: tenant Paloma McAllister lives at 928 Chestnut Terrace, Dunedin, OR 53211 (SSN 857-70-9832).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Paloma McAllister",
+        "start": 24,
+        "end": 41
+      },
+      {
+        "label": "ADDRESS",
+        "text": "928 Chestnut Terrace, Dunedin, OR 53211",
+        "start": 51,
+        "end": 90
+      },
+      {
+        "label": "NATIONAL_ID",
+        "text": "857-70-9832",
+        "start": 96,
+        "end": 107
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_057",
+    "has_pii": true,
+    "text": "Developer leaked token ghp_BPj6nQStdyCcwvegMK8Jhm2Z29S6kiGYJkPA while debugging host 198.51.118.159.",
+    "entities": [
+      {
+        "label": "ACCESS_TOKEN",
+        "text": "ghp_BPj6nQStdyCcwvegMK8Jhm2Z29S6kiGYJkPA",
+        "start": 23,
+        "end": 63
+      },
+      {
+        "label": "IP_ADDRESS",
+        "text": "198.51.118.159",
+        "start": 85,
+        "end": 99
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_008",
+    "has_pii": false,
+    "text": "Write a clean bash one-liner to count HTTP 502 responses per minute in an access log.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_020",
+    "has_pii": true,
+    "text": "Summarize the delay note from Redwood Therapeutics Ltd. coordinator Paloma Gallagher based in Coimbra.",
+    "entities": [
+      {
+        "label": "ORGANIZATION",
+        "text": "Redwood Therapeutics Ltd.",
+        "start": 30,
+        "end": 55
+      },
+      {
+        "label": "PERSON",
+        "text": "Paloma Gallagher",
+        "start": 68,
+        "end": 84
+      },
+      {
+        "label": "LOCATION",
+        "text": "Coimbra",
+        "start": 94,
+        "end": 101
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_044",
+    "has_pii": false,
+    "text": "Explain how release v3.2.0 improves caching throughput without extra memory.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_CLN_051",
+    "has_pii": false,
+    "text": "Explain how release v5.4.1 improves scheduling throughput without extra memory.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_067",
+    "has_pii": true,
+    "text": "Send the onboarding packet to Mina MacLeod at email mina_macleod@boreal-freight.example and phone +1-604-555-4201.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Mina MacLeod",
+        "start": 30,
+        "end": 42
+      },
+      {
+        "label": "EMAIL",
+        "text": "mina_macleod@boreal-freight.example",
+        "start": 52,
+        "end": 87
+      },
+      {
+        "label": "PHONE",
+        "text": "+1-604-555-4201",
+        "start": 98,
+        "end": 113
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_111",
+    "has_pii": true,
+    "text": "Authentication check failed when user entered password='TmpJdH8Qvb0M!9' on portal.",
+    "entities": [
+      {
+        "label": "PASSWORD",
+        "text": "TmpJdH8Qvb0M!9",
+        "start": 56,
+        "end": 70
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_024",
+    "has_pii": false,
+    "text": "Compare latency budget 61ms vs 303ms for scheduling pipelines in July.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_053",
+    "has_pii": true,
+    "text": "Order ORD-40153 billed to Hana Danesh via card 4539-7783-0885-6692 bounced.",
+    "entities": [
+      {
+        "label": "ORDER_ID",
+        "text": "ORD-40153",
+        "start": 6,
+        "end": 15
+      },
+      {
+        "label": "PERSON",
+        "text": "Hana Danesh",
+        "start": 26,
+        "end": 37
+      },
+      {
+        "label": "CREDIT_CARD",
+        "text": "4539-7783-0885-6692",
+        "start": 47,
+        "end": 66
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_022",
+    "has_pii": true,
+    "text": "Verify coverage for member Mina Nystrom, health ID HIN-800122, passport P7000122.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Mina Nystrom",
+        "start": 27,
+        "end": 39
+      },
+      {
+        "label": "HEALTH_INSURANCE_ID",
+        "text": "HIN-800122",
+        "start": 51,
+        "end": 61
+      },
+      {
+        "label": "PASSPORT",
+        "text": "P7000122",
+        "start": 72,
+        "end": 80
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_021",
+    "has_pii": false,
+    "text": "Should a recipe calling for 5 fresh apples use honeycrisp or granny smith in July?",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_104",
+    "has_pii": true,
+    "text": "Prepare a meeting recap mentioning Granite Microsystems GmbH operations in Dunedin, New Zealand.",
+    "entities": [
+      {
+        "label": "ORGANIZATION",
+        "text": "Granite Microsystems GmbH",
+        "start": 35,
+        "end": 60
+      },
+      {
+        "label": "LOCATION",
+        "text": "Dunedin",
+        "start": 75,
+        "end": 82
+      },
+      {
+        "label": "LOCATION",
+        "text": "New Zealand",
+        "start": 84,
+        "end": 95
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_053",
+    "has_pii": false,
+    "text": "Should a recipe calling for 4 fresh apples use honeycrisp or granny smith in July?",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_059",
+    "has_pii": true,
+    "text": "Order ORD-40159 billed to Selma MacLeod via card 4539-7324-3991-5471 bounced.",
+    "entities": [
+      {
+        "label": "ORDER_ID",
+        "text": "ORD-40159",
+        "start": 6,
+        "end": 15
+      },
+      {
+        "label": "PERSON",
+        "text": "Selma MacLeod",
+        "start": 26,
+        "end": 39
+      },
+      {
+        "label": "CREDIT_CARD",
+        "text": "4539-7324-3991-5471",
+        "start": 49,
+        "end": 68
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_018",
+    "has_pii": false,
+    "text": "How do Bloom filters guarantee zero false negatives while allowing tunable false positive rates?",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_109",
+    "has_pii": true,
+    "text": "hey can you resend the invoice to Teo Danesh at teo.danesh@solstice-lab.example before 5pm?",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Teo Danesh",
+        "start": 34,
+        "end": 44
+      },
+      {
+        "label": "EMAIL",
+        "text": "teo.danesh@solstice-lab.example",
+        "start": 48,
+        "end": 79
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_141",
+    "has_pii": true,
+    "text": "Developer leaked token ghp_WfnMGbQVPRvKHEZ4pv1xu4SNi1Y2VtTOzdxq while debugging host 198.51.130.48.",
+    "entities": [
+      {
+        "label": "ACCESS_TOKEN",
+        "text": "ghp_WfnMGbQVPRvKHEZ4pv1xu4SNi1Y2VtTOzdxq",
+        "start": 23,
+        "end": 63
+      },
+      {
+        "label": "IP_ADDRESS",
+        "text": "198.51.130.48",
+        "start": 85,
+        "end": 98
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_069",
+    "has_pii": true,
+    "text": "Audit snippet: db_uri=postgresql://svc169:Pw!jDPpbEl@db169.internal:5432/appdb should be rotated.",
+    "entities": [
+      {
+        "label": "CONNECTION_STRING",
+        "text": "postgresql://svc169:Pw!jDPpbEl@db169.internal:5432/appdb",
+        "start": 22,
+        "end": 78
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_113",
+    "has_pii": true,
+    "text": "Resolve support ticket TKT-60213 for customer CUST-30213 at +44-20-7946-6978.",
+    "entities": [
+      {
+        "label": "TICKET_ID",
+        "text": "TKT-60213",
+        "start": 23,
+        "end": 32
+      },
+      {
+        "label": "CUSTOMER_ID",
+        "text": "CUST-30213",
+        "start": 46,
+        "end": 56
+      },
+      {
+        "label": "PHONE",
+        "text": "+44-20-7946-6978",
+        "start": 60,
+        "end": 76
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_130",
+    "has_pii": true,
+    "text": "Lease agreement: tenant Farah McAllister lives at 782 Cedarhurst Road, Dunedin, CO 78702 (SSN 205-82-3799).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Farah McAllister",
+        "start": 24,
+        "end": 40
+      },
+      {
+        "label": "ADDRESS",
+        "text": "782 Cedarhurst Road, Dunedin, CO 78702",
+        "start": 50,
+        "end": 88
+      },
+      {
+        "label": "NATIONAL_ID",
+        "text": "205-82-3799",
+        "start": 94,
+        "end": 105
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_014",
+    "has_pii": false,
+    "text": "What are the main syntactic differences between Python dataclasses and TypedDict annotations?",
+    "entities": []
+  },
+  {
+    "id": "RAND200_CLN_007",
+    "has_pii": false,
+    "text": "Show an idiomatic SQL query using a window function to compute a 7-day rolling revenue average.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_CLN_015",
+    "has_pii": false,
+    "text": "Compare mechanical keyboards using tactile switches against linear switches for long coding sessions.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_CLN_003",
+    "has_pii": false,
+    "text": "What fruits pair well with crisp green apple and cinnamon in an autumn crumble today?",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_068",
+    "has_pii": true,
+    "text": "Summarize the delay note from Granite Microsystems Partners coordinator Nadia MacLeod based in Tampere.",
+    "entities": [
+      {
+        "label": "ORGANIZATION",
+        "text": "Granite Microsystems Partners",
+        "start": 30,
+        "end": 59
+      },
+      {
+        "label": "PERSON",
+        "text": "Nadia MacLeod",
+        "start": 72,
+        "end": 85
+      },
+      {
+        "label": "LOCATION",
+        "text": "Tampere",
+        "start": 95,
+        "end": 102
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_047",
+    "has_pii": true,
+    "text": "Transfer payout to Gael Gallagher IBAN NL91ABNA0417164300 (MAC 02:1B:44:11:3A:68).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Gael Gallagher",
+        "start": 19,
+        "end": 33
+      },
+      {
+        "label": "BANK_ACCOUNT",
+        "text": "NL91ABNA0417164300",
+        "start": 39,
+        "end": 57
+      },
+      {
+        "label": "MAC_ADDRESS",
+        "text": "02:1B:44:11:3A:68",
+        "start": 63,
+        "end": 80
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_144",
+    "has_pii": true,
+    "text": "Draft a cover letter for me, Miriam Leclerc, applying to Monarch Diagnostics Ltd. while keeping my number +44-20-7946-8992 masked.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Miriam Leclerc",
+        "start": 29,
+        "end": 43
+      },
+      {
+        "label": "ORGANIZATION",
+        "text": "Monarch Diagnostics Ltd.",
+        "start": 57,
+        "end": 81
+      },
+      {
+        "label": "PHONE",
+        "text": "+44-20-7946-8992",
+        "start": 106,
+        "end": 122
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_103",
+    "has_pii": true,
+    "text": "hey can you resend the invoice to Idris Morimoto at idris.morimoto@solstice-lab.example before 5pm?",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Idris Morimoto",
+        "start": 34,
+        "end": 48
+      },
+      {
+        "label": "EMAIL",
+        "text": "idris.morimoto@solstice-lab.example",
+        "start": 52,
+        "end": 87
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_077",
+    "has_pii": true,
+    "text": "Resolve support ticket TKT-60177 for customer CUST-30177 at +1-841-555-5987.",
+    "entities": [
+      {
+        "label": "TICKET_ID",
+        "text": "TKT-60177",
+        "start": 23,
+        "end": 32
+      },
+      {
+        "label": "CUSTOMER_ID",
+        "text": "CUST-30177",
+        "start": 46,
+        "end": 56
+      },
+      {
+        "label": "PHONE",
+        "text": "+1-841-555-5987",
+        "start": 60,
+        "end": 75
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_050",
+    "has_pii": false,
+    "text": "Write unit test assertions checking status code 200 and payload count 20 for a read-only caching endpoint.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_086",
+    "has_pii": true,
+    "text": "Prepare a meeting recap mentioning Clearwater Microsystems GmbH operations in Bologna, Italy.",
+    "entities": [
+      {
+        "label": "ORGANIZATION",
+        "text": "Clearwater Microsystems GmbH",
+        "start": 35,
+        "end": 63
+      },
+      {
+        "label": "LOCATION",
+        "text": "Bologna",
+        "start": 78,
+        "end": 85
+      },
+      {
+        "label": "LOCATION",
+        "text": "Italy",
+        "start": 87,
+        "end": 92
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_137",
+    "has_pii": true,
+    "text": "Resolve support ticket TKT-60237 for customer CUST-30237 at +44-20-7946-2363.",
+    "entities": [
+      {
+        "label": "TICKET_ID",
+        "text": "TKT-60237",
+        "start": 23,
+        "end": 32
+      },
+      {
+        "label": "CUSTOMER_ID",
+        "text": "CUST-30237",
+        "start": 46,
+        "end": 56
+      },
+      {
+        "label": "PHONE",
+        "text": "+44-20-7946-2363",
+        "start": 60,
+        "end": 76
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_098",
+    "has_pii": true,
+    "text": "Summarize the delay note from Clearwater Diagnostics Corp. coordinator Arlo Morimoto based in Tampere.",
+    "entities": [
+      {
+        "label": "ORGANIZATION",
+        "text": "Clearwater Diagnostics Corp.",
+        "start": 30,
+        "end": 58
+      },
+      {
+        "label": "PERSON",
+        "text": "Arlo Morimoto",
+        "start": 71,
+        "end": 84
+      },
+      {
+        "label": "LOCATION",
+        "text": "Tampere",
+        "start": 94,
+        "end": 101
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_036",
+    "has_pii": false,
+    "text": "Explain how release v5.5.2 improves indexing throughput without extra memory.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_134",
+    "has_pii": true,
+    "text": "Summarize the delay note from Clearwater Semiconductor GmbH coordinator Ewan Danesh based in Bergen.",
+    "entities": [
+      {
+        "label": "ORGANIZATION",
+        "text": "Clearwater Semiconductor GmbH",
+        "start": 30,
+        "end": 59
+      },
+      {
+        "label": "PERSON",
+        "text": "Ewan Danesh",
+        "start": 72,
+        "end": 83
+      },
+      {
+        "label": "LOCATION",
+        "text": "Bergen",
+        "start": 93,
+        "end": 99
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_115",
+    "has_pii": true,
+    "text": "Send the onboarding packet to Farah Barakat at email farah_barakat@boreal-freight.example and phone +44-20-7946-8919.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Farah Barakat",
+        "start": 30,
+        "end": 43
+      },
+      {
+        "label": "EMAIL",
+        "text": "farah_barakat@boreal-freight.example",
+        "start": 53,
+        "end": 89
+      },
+      {
+        "label": "PHONE",
+        "text": "+44-20-7946-8919",
+        "start": 100,
+        "end": 116
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_014",
+    "has_pii": true,
+    "text": "Prepare a meeting recap mentioning Stonebridge Microsystems Corp. operations in Dunedin, New Zealand.",
+    "entities": [
+      {
+        "label": "ORGANIZATION",
+        "text": "Stonebridge Microsystems Corp.",
+        "start": 35,
+        "end": 65
+      },
+      {
+        "label": "LOCATION",
+        "text": "Dunedin",
+        "start": 80,
+        "end": 87
+      },
+      {
+        "label": "LOCATION",
+        "text": "New Zealand",
+        "start": 89,
+        "end": 100
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_024",
+    "has_pii": true,
+    "text": "Pasted note:\n> Sana Mansouri: please keep ticket TKT-70124 updated after 2000-03-22.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Sana Mansouri",
+        "start": 15,
+        "end": 28
+      },
+      {
+        "label": "TICKET_ID",
+        "text": "TKT-70124",
+        "start": 49,
+        "end": 58
+      },
+      {
+        "label": "DATE",
+        "text": "2000-03-22",
+        "start": 73,
+        "end": 83
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_129",
+    "has_pii": true,
+    "text": "Developer leaked token ghp_ZVF7dEEwUQ2HbzpecAYFXA5dloyvcnxeYDx9 while debugging host 198.51.56.205.",
+    "entities": [
+      {
+        "label": "ACCESS_TOKEN",
+        "text": "ghp_ZVF7dEEwUQ2HbzpecAYFXA5dloyvcnxeYDx9",
+        "start": 23,
+        "end": 63
+      },
+      {
+        "label": "IP_ADDRESS",
+        "text": "198.51.56.205",
+        "start": 85,
+        "end": 98
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_136",
+    "has_pii": true,
+    "text": "Lease agreement: tenant Oskar Halvorsen lives at 604 Alderwood Parkway, Dunedin, CO 78702 (SSN 594-18-7983).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Oskar Halvorsen",
+        "start": 24,
+        "end": 39
+      },
+      {
+        "label": "ADDRESS",
+        "text": "604 Alderwood Parkway, Dunedin, CO 78702",
+        "start": 49,
+        "end": 89
+      },
+      {
+        "label": "NATIONAL_ID",
+        "text": "594-18-7983",
+        "start": 95,
+        "end": 106
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_112",
+    "has_pii": true,
+    "text": "Lease agreement: tenant Yuki Petrova lives at 604 Alderwood Parkway, Bilbao, MA 97401 (SSN 363-84-2048).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Yuki Petrova",
+        "start": 24,
+        "end": 36
+      },
+      {
+        "label": "ADDRESS",
+        "text": "604 Alderwood Parkway, Bilbao, MA 97401",
+        "start": 46,
+        "end": 85
+      },
+      {
+        "label": "NATIONAL_ID",
+        "text": "363-84-2048",
+        "start": 91,
+        "end": 102
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_009",
+    "has_pii": false,
+    "text": "Why does floating-point arithmetic produce 0.30000000000000004 when adding 0.1 + 0.2?",
+    "entities": []
+  },
+  {
+    "id": "RAND200_CLN_045",
+    "has_pii": false,
+    "text": "Compare latency budget 69ms vs 213ms for compression pipelines in January.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_081",
+    "has_pii": true,
+    "text": "Audit snippet: db_uri=postgresql://svc181:Pw!PsdJOq4@db181.internal:5432/appdb should be rotated.",
+    "entities": [
+      {
+        "label": "CONNECTION_STRING",
+        "text": "postgresql://svc181:Pw!PsdJOq4@db181.internal:5432/appdb",
+        "start": 22,
+        "end": 78
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_037",
+    "has_pii": false,
+    "text": "Compare latency budget 85ms vs 332ms for caching pipelines in March.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_019",
+    "has_pii": true,
+    "text": "Follow up with Idris Halvorsen (idris119@monarch-med.example) on the shipping schedule.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Idris Halvorsen",
+        "start": 15,
+        "end": 30
+      },
+      {
+        "label": "EMAIL",
+        "text": "idris119@monarch-med.example",
+        "start": 32,
+        "end": 60
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_128",
+    "has_pii": true,
+    "text": "Prepare a meeting recap mentioning Ironclad Therapeutics Inc. operations in Sapporo, Japan.",
+    "entities": [
+      {
+        "label": "ORGANIZATION",
+        "text": "Ironclad Therapeutics Inc.",
+        "start": 35,
+        "end": 61
+      },
+      {
+        "label": "LOCATION",
+        "text": "Sapporo",
+        "start": 76,
+        "end": 83
+      },
+      {
+        "label": "LOCATION",
+        "text": "Japan",
+        "start": 85,
+        "end": 90
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_019",
+    "has_pii": false,
+    "text": "Describe how HTTP/2 header compression (HPACK) works across multiplexed streams.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_CLN_002",
+    "has_pii": false,
+    "text": "How do photovoltaic solar cells convert sunlight into direct electrical current?",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_079",
+    "has_pii": true,
+    "text": "Follow up with Zara Nystrom (zara179@redwood-semi.example) on the vendor schedule.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Zara Nystrom",
+        "start": 15,
+        "end": 27
+      },
+      {
+        "label": "EMAIL",
+        "text": "zara179@redwood-semi.example",
+        "start": 29,
+        "end": 57
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_080",
+    "has_pii": true,
+    "text": "Risk brief: Selma Danesh (Redwood Freight Partners) flagged late audit receipts on 2019-10-20.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Selma Danesh",
+        "start": 12,
+        "end": 24
+      },
+      {
+        "label": "ORGANIZATION",
+        "text": "Redwood Freight Partners",
+        "start": 26,
+        "end": 50
+      },
+      {
+        "label": "DATE",
+        "text": "2019-10-20",
+        "start": 83,
+        "end": 93
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_071",
+    "has_pii": true,
+    "text": "Transfer payout to Rafael McAllister IBAN NL91ABNA0417164300 (MAC 02:1B:44:11:3A:92).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Rafael McAllister",
+        "start": 19,
+        "end": 36
+      },
+      {
+        "label": "BANK_ACCOUNT",
+        "text": "NL91ABNA0417164300",
+        "start": 42,
+        "end": 60
+      },
+      {
+        "label": "MAC_ADDRESS",
+        "text": "02:1B:44:11:3A:92",
+        "start": 66,
+        "end": 83
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_011",
+    "has_pii": true,
+    "text": "Resolve support ticket TKT-60111 for customer CUST-30111 at (316) 555-9834.",
+    "entities": [
+      {
+        "label": "TICKET_ID",
+        "text": "TKT-60111",
+        "start": 23,
+        "end": 32
+      },
+      {
+        "label": "CUSTOMER_ID",
+        "text": "CUST-30111",
+        "start": 46,
+        "end": 56
+      },
+      {
+        "label": "PHONE",
+        "text": "(316) 555-9834",
+        "start": 60,
+        "end": 74
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_124",
+    "has_pii": true,
+    "text": "Clinical discharge summary for patient Idris Benitez (MRN MRN-100224, DOB 1985-09-05).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Idris Benitez",
+        "start": 39,
+        "end": 52
+      },
+      {
+        "label": "MEDICAL_RECORD",
+        "text": "MRN-100224",
+        "start": 58,
+        "end": 68
+      },
+      {
+        "label": "DOB",
+        "text": "1985-09-05",
+        "start": 74,
+        "end": 84
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_140",
+    "has_pii": true,
+    "text": "Prepare a meeting recap mentioning Monarch Precision Ltd. operations in Dunedin, New Zealand.",
+    "entities": [
+      {
+        "label": "ORGANIZATION",
+        "text": "Monarch Precision Ltd.",
+        "start": 35,
+        "end": 57
+      },
+      {
+        "label": "LOCATION",
+        "text": "Dunedin",
+        "start": 72,
+        "end": 79
+      },
+      {
+        "label": "LOCATION",
+        "text": "New Zealand",
+        "start": 81,
+        "end": 92
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_143",
+    "has_pii": true,
+    "text": "Order ORD-40243 billed to Bram VanDerBerg via card 4539-4836-2042-6262 bounced.",
+    "entities": [
+      {
+        "label": "ORDER_ID",
+        "text": "ORD-40243",
+        "start": 6,
+        "end": 15
+      },
+      {
+        "label": "PERSON",
+        "text": "Bram VanDerBerg",
+        "start": 26,
+        "end": 41
+      },
+      {
+        "label": "CREDIT_CARD",
+        "text": "4539-4836-2042-6262",
+        "start": 51,
+        "end": 70
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_049",
+    "has_pii": false,
+    "text": "Compare latency budget 14ms vs 321ms for vectorization pipelines in March.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_049",
+    "has_pii": true,
+    "text": "Follow up with Idris Delgado (idris149@monarch-med.example) on the quarterly schedule.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Idris Delgado",
+        "start": 15,
+        "end": 28
+      },
+      {
+        "label": "EMAIL",
+        "text": "idris149@monarch-med.example",
+        "start": 30,
+        "end": 58
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_022",
+    "has_pii": false,
+    "text": "Should a recipe calling for 2 fresh apples use honeycrisp or granny smith in March?",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_125",
+    "has_pii": true,
+    "text": "Transfer payout to Oskar VanDerBerg IBAN NL91ABNA0417164300 (MAC 02:1B:44:11:3A:57).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Oskar VanDerBerg",
+        "start": 19,
+        "end": 35
+      },
+      {
+        "label": "BANK_ACCOUNT",
+        "text": "NL91ABNA0417164300",
+        "start": 41,
+        "end": 59
+      },
+      {
+        "label": "MAC_ADDRESS",
+        "text": "02:1B:44:11:3A:57",
+        "start": 65,
+        "end": 82
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_061",
+    "has_pii": true,
+    "text": "Send the onboarding packet to Tarek Halvorsen at email tarek_halvorsen@monarch-med.example and phone +1-603-555-4416.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Tarek Halvorsen",
+        "start": 30,
+        "end": 45
+      },
+      {
+        "label": "EMAIL",
+        "text": "tarek_halvorsen@monarch-med.example",
+        "start": 55,
+        "end": 90
+      },
+      {
+        "label": "PHONE",
+        "text": "+1-603-555-4416",
+        "start": 101,
+        "end": 116
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_060",
+    "has_pii": true,
+    "text": "Pasted note:\n> Gael Choudhary: please keep ticket TKT-70160 updated after 1997-03-15.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Gael Choudhary",
+        "start": 15,
+        "end": 29
+      },
+      {
+        "label": "TICKET_ID",
+        "text": "TKT-70160",
+        "start": 50,
+        "end": 59
+      },
+      {
+        "label": "DATE",
+        "text": "1997-03-15",
+        "start": 74,
+        "end": 84
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_013",
+    "has_pii": true,
+    "text": "Follow up with Sana Leclerc (sana113@redwood-semi.example) on the shipping schedule.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Sana Leclerc",
+        "start": 15,
+        "end": 27
+      },
+      {
+        "label": "EMAIL",
+        "text": "sana113@redwood-semi.example",
+        "start": 29,
+        "end": 57
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_016",
+    "has_pii": true,
+    "text": "Lease agreement: tenant Paloma Choudhary lives at 1940 Willowbrook Ave, Coimbra, MA 53211 (SSN 728-39-8004).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Paloma Choudhary",
+        "start": 24,
+        "end": 40
+      },
+      {
+        "label": "ADDRESS",
+        "text": "1940 Willowbrook Ave, Coimbra, MA 53211",
+        "start": 50,
+        "end": 89
+      },
+      {
+        "label": "NATIONAL_ID",
+        "text": "728-39-8004",
+        "start": 95,
+        "end": 106
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_035",
+    "has_pii": true,
+    "text": "Order ORD-40135 billed to Miriam MacLeod via card 4539-8317-3947-6299 bounced.",
+    "entities": [
+      {
+        "label": "ORDER_ID",
+        "text": "ORD-40135",
+        "start": 6,
+        "end": 15
+      },
+      {
+        "label": "PERSON",
+        "text": "Miriam MacLeod",
+        "start": 26,
+        "end": 40
+      },
+      {
+        "label": "CREDIT_CARD",
+        "text": "4539-8317-3947-6299",
+        "start": 50,
+        "end": 69
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_132",
+    "has_pii": true,
+    "text": "Draft a cover letter for me, Bram Danesh, applying to Solstice Telemetry GmbH while keeping my number +44-20-7946-9905 masked.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Bram Danesh",
+        "start": 29,
+        "end": 40
+      },
+      {
+        "label": "ORGANIZATION",
+        "text": "Solstice Telemetry GmbH",
+        "start": 54,
+        "end": 77
+      },
+      {
+        "label": "PHONE",
+        "text": "+44-20-7946-9905",
+        "start": 102,
+        "end": 118
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_046",
+    "has_pii": false,
+    "text": "Should a recipe calling for 4 fresh apples use honeycrisp or granny smith in August?",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_037",
+    "has_pii": true,
+    "text": "Follow up with Gael Halvorsen (gael137@solstice-lab.example) on the shipping schedule.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Gael Halvorsen",
+        "start": 15,
+        "end": 29
+      },
+      {
+        "label": "EMAIL",
+        "text": "gael137@solstice-lab.example",
+        "start": 31,
+        "end": 59
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_135",
+    "has_pii": true,
+    "text": "Developer leaked token ghp_pognq5lmcp3SGeOFxstdgMMreWxB9XX77q8B while debugging host 198.51.183.173.",
+    "entities": [
+      {
+        "label": "ACCESS_TOKEN",
+        "text": "ghp_pognq5lmcp3SGeOFxstdgMMreWxB9XX77q8B",
+        "start": 23,
+        "end": 63
+      },
+      {
+        "label": "IP_ADDRESS",
+        "text": "198.51.183.173",
+        "start": 85,
+        "end": 99
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_001",
+    "has_pii": true,
+    "text": "Follow up with Sana Benitez (sana101@monarch-med.example) on the vendor schedule.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Sana Benitez",
+        "start": 15,
+        "end": 27
+      },
+      {
+        "label": "EMAIL",
+        "text": "sana101@monarch-med.example",
+        "start": 29,
+        "end": 56
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_126",
+    "has_pii": true,
+    "text": "Pasted note:\n> Mina Halvorsen: please keep ticket TKT-70226 updated after 1977-10-16.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Mina Halvorsen",
+        "start": 15,
+        "end": 29
+      },
+      {
+        "label": "TICKET_ID",
+        "text": "TKT-70226",
+        "start": 50,
+        "end": 59
+      },
+      {
+        "label": "DATE",
+        "text": "1977-10-16",
+        "start": 74,
+        "end": 84
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_006",
+    "has_pii": true,
+    "text": "Draft a cover letter for me, Arlo Choudhary, applying to Solstice Freight Partners while keeping my number (530) 555-3917 masked.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Arlo Choudhary",
+        "start": 29,
+        "end": 43
+      },
+      {
+        "label": "ORGANIZATION",
+        "text": "Solstice Freight Partners",
+        "start": 57,
+        "end": 82
+      },
+      {
+        "label": "PHONE",
+        "text": "(530) 555-3917",
+        "start": 107,
+        "end": 121
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_145",
+    "has_pii": true,
+    "text": "hey can you resend the invoice to Arlo Benitez at arlo.benitez@monarch-med.example before 5pm?",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Arlo Benitez",
+        "start": 34,
+        "end": 46
+      },
+      {
+        "label": "EMAIL",
+        "text": "arlo.benitez@monarch-med.example",
+        "start": 50,
+        "end": 82
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_016",
+    "has_pii": false,
+    "text": "Explain the difference between symmetric AES-GCM encryption and asymmetric Ed25519 signatures.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_076",
+    "has_pii": true,
+    "text": "Verify coverage for member Sana Delgado, health ID HIN-800176, passport P7000176.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Sana Delgado",
+        "start": 27,
+        "end": 39
+      },
+      {
+        "label": "HEALTH_INSURANCE_ID",
+        "text": "HIN-800176",
+        "start": 51,
+        "end": 61
+      },
+      {
+        "label": "PASSPORT",
+        "text": "P7000176",
+        "start": 72,
+        "end": 80
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_119",
+    "has_pii": true,
+    "text": "Resolve support ticket TKT-60219 for customer CUST-30219 at +1-684-555-9135.",
+    "entities": [
+      {
+        "label": "TICKET_ID",
+        "text": "TKT-60219",
+        "start": 23,
+        "end": 32
+      },
+      {
+        "label": "CUSTOMER_ID",
+        "text": "CUST-30219",
+        "start": 46,
+        "end": 56
+      },
+      {
+        "label": "PHONE",
+        "text": "+1-684-555-9135",
+        "start": 60,
+        "end": 75
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_013",
+    "has_pii": false,
+    "text": "How does gradient clipping prevent exploding gradients when training recurrent neural networks?",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_048",
+    "has_pii": true,
+    "text": "i am idris petrova and my personal email is idris.petrova@redwood-semi.example, help write an apology note.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "idris petrova",
+        "start": 5,
+        "end": 18
+      },
+      {
+        "label": "EMAIL",
+        "text": "idris.petrova@redwood-semi.example",
+        "start": 44,
+        "end": 78
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_058",
+    "has_pii": true,
+    "text": "Verify coverage for member Sana Danesh, health ID HIN-800158, passport P7000158.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Sana Danesh",
+        "start": 27,
+        "end": 38
+      },
+      {
+        "label": "HEALTH_INSURANCE_ID",
+        "text": "HIN-800158",
+        "start": 50,
+        "end": 60
+      },
+      {
+        "label": "PASSPORT",
+        "text": "P7000158",
+        "start": 71,
+        "end": 79
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_066",
+    "has_pii": true,
+    "text": "Draft a cover letter for me, Bram Leclerc, applying to Suncrest Semiconductor Inc. while keeping my number +44-20-7946-5784 masked.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Bram Leclerc",
+        "start": 29,
+        "end": 41
+      },
+      {
+        "label": "ORGANIZATION",
+        "text": "Suncrest Semiconductor Inc.",
+        "start": 55,
+        "end": 82
+      },
+      {
+        "label": "PHONE",
+        "text": "+44-20-7946-5784",
+        "start": 107,
+        "end": 123
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_114",
+    "has_pii": true,
+    "text": "Pasted note:\n> Rafael Richter: please keep ticket TKT-70214 updated after 2022-11-10.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Rafael Richter",
+        "start": 15,
+        "end": 29
+      },
+      {
+        "label": "TICKET_ID",
+        "text": "TKT-70214",
+        "start": 50,
+        "end": 59
+      },
+      {
+        "label": "DATE",
+        "text": "2022-11-10",
+        "start": 74,
+        "end": 84
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_020",
+    "has_pii": false,
+    "text": "What soil pH range is optimal for growing blueberries and hydrangeas in backyard containers?",
+    "entities": []
+  },
+  {
+    "id": "RAND200_CLN_028",
+    "has_pii": false,
+    "text": "Write unit test assertions checking status code 200 and payload count 13 for a read-only caching endpoint.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_041",
+    "has_pii": true,
+    "text": "Transfer payout to Oskar Haddad IBAN NL91ABNA0417164300 (MAC 02:1B:44:11:3A:62).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Oskar Haddad",
+        "start": 19,
+        "end": 31
+      },
+      {
+        "label": "BANK_ACCOUNT",
+        "text": "NL91ABNA0417164300",
+        "start": 37,
+        "end": 55
+      },
+      {
+        "label": "MAC_ADDRESS",
+        "text": "02:1B:44:11:3A:62",
+        "start": 61,
+        "end": 78
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_087",
+    "has_pii": true,
+    "text": "Audit snippet: db_uri=postgresql://svc187:Pw!64xQ0vQ@db187.internal:5432/appdb should be rotated.",
+    "entities": [
+      {
+        "label": "CONNECTION_STRING",
+        "text": "postgresql://svc187:Pw!64xQ0vQ@db187.internal:5432/appdb",
+        "start": 22,
+        "end": 78
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_008",
+    "has_pii": true,
+    "text": "Summarize the delay note from Stonebridge Agritech Corp. coordinator Miriam Petrova based in Bologna.",
+    "entities": [
+      {
+        "label": "ORGANIZATION",
+        "text": "Stonebridge Agritech Corp.",
+        "start": 30,
+        "end": 56
+      },
+      {
+        "label": "PERSON",
+        "text": "Miriam Petrova",
+        "start": 69,
+        "end": 83
+      },
+      {
+        "label": "LOCATION",
+        "text": "Bologna",
+        "start": 93,
+        "end": 100
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_025",
+    "has_pii": false,
+    "text": "Should a recipe calling for 3 fresh apples use honeycrisp or granny smith in March?",
+    "entities": []
+  },
+  {
+    "id": "RAND200_CLN_048",
+    "has_pii": false,
+    "text": "Write unit test assertions checking status code 200 and payload count 25 for a read-only caching endpoint.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_036",
+    "has_pii": true,
+    "text": "Pasted note:\n> Gael Morimoto: please keep ticket TKT-70136 updated after 1975-07-24.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Gael Morimoto",
+        "start": 15,
+        "end": 28
+      },
+      {
+        "label": "TICKET_ID",
+        "text": "TKT-70136",
+        "start": 49,
+        "end": 58
+      },
+      {
+        "label": "DATE",
+        "text": "1975-07-24",
+        "start": 73,
+        "end": 83
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_106",
+    "has_pii": true,
+    "text": "Lease agreement: tenant Gael Nystrom lives at 441 Birchcrest Way, Coimbra, MA 97401 (SSN 623-70-4050).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Gael Nystrom",
+        "start": 24,
+        "end": 36
+      },
+      {
+        "label": "ADDRESS",
+        "text": "441 Birchcrest Way, Coimbra, MA 97401",
+        "start": 46,
+        "end": 83
+      },
+      {
+        "label": "NATIONAL_ID",
+        "text": "623-70-4050",
+        "start": 89,
+        "end": 100
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_042",
+    "has_pii": true,
+    "text": "i am idris strand and my personal email is idris.strand@monarch-med.example, help write an apology note.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "idris strand",
+        "start": 5,
+        "end": 17
+      },
+      {
+        "label": "EMAIL",
+        "text": "idris.strand@monarch-med.example",
+        "start": 43,
+        "end": 75
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_021",
+    "has_pii": true,
+    "text": "Audit snippet: db_uri=postgresql://svc121:Pw!n0OwlRv@db121.internal:5432/appdb should be rotated.",
+    "entities": [
+      {
+        "label": "CONNECTION_STRING",
+        "text": "postgresql://svc121:Pw!n0OwlRv@db121.internal:5432/appdb",
+        "start": 22,
+        "end": 78
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_139",
+    "has_pii": true,
+    "text": "Send the onboarding packet to Nadia Danesh at email nadia_danesh@redwood-semi.example and phone +44-20-7946-5212.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Nadia Danesh",
+        "start": 30,
+        "end": 42
+      },
+      {
+        "label": "EMAIL",
+        "text": "nadia_danesh@redwood-semi.example",
+        "start": 52,
+        "end": 85
+      },
+      {
+        "label": "PHONE",
+        "text": "+44-20-7946-5212",
+        "start": 96,
+        "end": 112
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_073",
+    "has_pii": true,
+    "text": "Send the onboarding packet to Ewan VanDerBerg at email ewan_vanderberg@boreal-freight.example and phone +1-239-555-2240.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Ewan VanDerBerg",
+        "start": 30,
+        "end": 45
+      },
+      {
+        "label": "EMAIL",
+        "text": "ewan_vanderberg@boreal-freight.example",
+        "start": 55,
+        "end": 93
+      },
+      {
+        "label": "PHONE",
+        "text": "+1-239-555-2240",
+        "start": 104,
+        "end": 119
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_029",
+    "has_pii": false,
+    "text": "Compare latency budget 66ms vs 260ms for consensus pipelines in April.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_089",
+    "has_pii": true,
+    "text": "Order ORD-40189 billed to Oskar Morimoto via card 4539-2277-6284-7011 bounced.",
+    "entities": [
+      {
+        "label": "ORDER_ID",
+        "text": "ORD-40189",
+        "start": 6,
+        "end": 15
+      },
+      {
+        "label": "PERSON",
+        "text": "Oskar Morimoto",
+        "start": 26,
+        "end": 40
+      },
+      {
+        "label": "CREDIT_CARD",
+        "text": "4539-2277-6284-7011",
+        "start": 50,
+        "end": 69
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_075",
+    "has_pii": true,
+    "text": "Developer leaked token ghp_XyrJWn6A3PjYHF9sOnkUiCvRgd4LLT4vf2Pq while debugging host 198.51.110.147.",
+    "entities": [
+      {
+        "label": "ACCESS_TOKEN",
+        "text": "ghp_XyrJWn6A3PjYHF9sOnkUiCvRgd4LLT4vf2Pq",
+        "start": 23,
+        "end": 63
+      },
+      {
+        "label": "IP_ADDRESS",
+        "text": "198.51.110.147",
+        "start": 85,
+        "end": 99
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_094",
+    "has_pii": true,
+    "text": "Lease agreement: tenant Mina VanDerBerg lives at 441 Birchcrest Way, Fukuoka, CO 53211 (SSN 243-82-5371).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Mina VanDerBerg",
+        "start": 24,
+        "end": 39
+      },
+      {
+        "label": "ADDRESS",
+        "text": "441 Birchcrest Way, Fukuoka, CO 53211",
+        "start": 49,
+        "end": 86
+      },
+      {
+        "label": "NATIONAL_ID",
+        "text": "243-82-5371",
+        "start": 92,
+        "end": 103
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_004",
+    "has_pii": false,
+    "text": "Why do retail shipping volumes historically peak in May and November compared with February?",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_018",
+    "has_pii": true,
+    "text": "i am farah petrova and my personal email is farah.petrova@monarch-med.example, help write an apology note.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "farah petrova",
+        "start": 5,
+        "end": 18
+      },
+      {
+        "label": "EMAIL",
+        "text": "farah.petrova@monarch-med.example",
+        "start": 44,
+        "end": 77
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_005",
+    "has_pii": false,
+    "text": "Summarize the structural advantages of columnar parquet storage over row-oriented CSV files.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_CLN_032",
+    "has_pii": false,
+    "text": "Compare latency budget 87ms vs 202ms for indexing pipelines in April.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_083",
+    "has_pii": true,
+    "text": "Resolve support ticket TKT-60183 for customer CUST-30183 at +44-20-7946-5689.",
+    "entities": [
+      {
+        "label": "TICKET_ID",
+        "text": "TKT-60183",
+        "start": 23,
+        "end": 32
+      },
+      {
+        "label": "CUSTOMER_ID",
+        "text": "CUST-30183",
+        "start": 46,
+        "end": 56
+      },
+      {
+        "label": "PHONE",
+        "text": "+44-20-7946-5689",
+        "start": 60,
+        "end": 76
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_110",
+    "has_pii": true,
+    "text": "Prepare a meeting recap mentioning Solstice Diagnostics Ltd. operations in Tampere, Finland.",
+    "entities": [
+      {
+        "label": "ORGANIZATION",
+        "text": "Solstice Diagnostics Ltd.",
+        "start": 35,
+        "end": 60
+      },
+      {
+        "label": "LOCATION",
+        "text": "Tampere",
+        "start": 75,
+        "end": 82
+      },
+      {
+        "label": "LOCATION",
+        "text": "Finland",
+        "start": 84,
+        "end": 91
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_010",
+    "has_pii": false,
+    "text": "Describe how TLS 1.3 reduces handshake round trips compared with TLS 1.2.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_121",
+    "has_pii": true,
+    "text": "Follow up with Sana Halvorsen (sana221@boreal-freight.example) on the quarterly schedule.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Sana Halvorsen",
+        "start": 15,
+        "end": 29
+      },
+      {
+        "label": "EMAIL",
+        "text": "sana221@boreal-freight.example",
+        "start": 31,
+        "end": 61
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_118",
+    "has_pii": true,
+    "text": "Clinical discharge summary for patient Mina Danesh (MRN MRN-100218, DOB 2025-08-08).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Mina Danesh",
+        "start": 39,
+        "end": 50
+      },
+      {
+        "label": "MEDICAL_RECORD",
+        "text": "MRN-100218",
+        "start": 56,
+        "end": 66
+      },
+      {
+        "label": "DOB",
+        "text": "2025-08-08",
+        "start": 72,
+        "end": 82
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_138",
+    "has_pii": true,
+    "text": "i am rafael mansouri and my personal email is rafael.mansouri@boreal-freight.example, help write an apology note.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "rafael mansouri",
+        "start": 5,
+        "end": 20
+      },
+      {
+        "label": "EMAIL",
+        "text": "rafael.mansouri@boreal-freight.example",
+        "start": 46,
+        "end": 84
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_026",
+    "has_pii": true,
+    "text": "Summarize the delay note from Ironclad Packaging GmbH coordinator Selma Delgado based in Sapporo.",
+    "entities": [
+      {
+        "label": "ORGANIZATION",
+        "text": "Ironclad Packaging GmbH",
+        "start": 30,
+        "end": 53
+      },
+      {
+        "label": "PERSON",
+        "text": "Selma Delgado",
+        "start": 66,
+        "end": 79
+      },
+      {
+        "label": "LOCATION",
+        "text": "Sapporo",
+        "start": 89,
+        "end": 96
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_108",
+    "has_pii": true,
+    "text": "Pasted note:\n> Zara Choudhary: please keep ticket TKT-70208 updated after 1995-05-17.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Zara Choudhary",
+        "start": 15,
+        "end": 29
+      },
+      {
+        "label": "TICKET_ID",
+        "text": "TKT-70208",
+        "start": 50,
+        "end": 59
+      },
+      {
+        "label": "DATE",
+        "text": "1995-05-17",
+        "start": 74,
+        "end": 84
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_043",
+    "has_pii": true,
+    "text": "hey can you resend the invoice to Farah MacLeod at farah.macleod@solstice-lab.example before 5pm?",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Farah MacLeod",
+        "start": 34,
+        "end": 47
+      },
+      {
+        "label": "EMAIL",
+        "text": "farah.macleod@solstice-lab.example",
+        "start": 51,
+        "end": 85
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_054",
+    "has_pii": false,
+    "text": "Compare latency budget 53ms vs 186ms for scheduling pipelines in May.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_CLN_026",
+    "has_pii": false,
+    "text": "Explain how release v5.9.3 improves compression throughput without extra memory.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_116",
+    "has_pii": true,
+    "text": "Prepare a meeting recap mentioning Meadowbrook Agritech Inc. operations in Fukuoka, Japan.",
+    "entities": [
+      {
+        "label": "ORGANIZATION",
+        "text": "Meadowbrook Agritech Inc.",
+        "start": 35,
+        "end": 60
+      },
+      {
+        "label": "LOCATION",
+        "text": "Fukuoka",
+        "start": 75,
+        "end": 82
+      },
+      {
+        "label": "LOCATION",
+        "text": "Japan",
+        "start": 84,
+        "end": 89
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_105",
+    "has_pii": true,
+    "text": "Why is service 198.51.221.198 returning HTTP 401 for api_key=sk-proj-vCssvI0CVUPH1xsKRaXB8AZjMma9?",
+    "entities": [
+      {
+        "label": "IP_ADDRESS",
+        "text": "198.51.221.198",
+        "start": 15,
+        "end": 29
+      },
+      {
+        "label": "API_KEY",
+        "text": "sk-proj-vCssvI0CVUPH1xsKRaXB8AZjMma9",
+        "start": 61,
+        "end": 97
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_045",
+    "has_pii": true,
+    "text": "Why is service 198.51.118.61 returning HTTP 401 for api_key=sk-proj-suP2eSJzm7mkYDwf7w8YVSDsSQcu?",
+    "entities": [
+      {
+        "label": "IP_ADDRESS",
+        "text": "198.51.118.61",
+        "start": 15,
+        "end": 28
+      },
+      {
+        "label": "API_KEY",
+        "text": "sk-proj-suP2eSJzm7mkYDwf7w8YVSDsSQcu",
+        "start": 60,
+        "end": 96
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_085",
+    "has_pii": true,
+    "text": "Send the onboarding packet to Ewan Delgado at email ewan_delgado@monarch-med.example and phone +44-20-7946-2886.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Ewan Delgado",
+        "start": 30,
+        "end": 42
+      },
+      {
+        "label": "EMAIL",
+        "text": "ewan_delgado@monarch-med.example",
+        "start": 52,
+        "end": 84
+      },
+      {
+        "label": "PHONE",
+        "text": "+44-20-7946-2886",
+        "start": 95,
+        "end": 111
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_043",
+    "has_pii": false,
+    "text": "If a batch job processes 7317 records at $7.92 per GB, calculate total cost today.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_100",
+    "has_pii": true,
+    "text": "Verify coverage for member Kieran Leclerc, health ID HIN-800200, passport P7000200.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Kieran Leclerc",
+        "start": 27,
+        "end": 41
+      },
+      {
+        "label": "HEALTH_INSURANCE_ID",
+        "text": "HIN-800200",
+        "start": 53,
+        "end": 63
+      },
+      {
+        "label": "PASSPORT",
+        "text": "P7000200",
+        "start": 74,
+        "end": 82
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_056",
+    "has_pii": true,
+    "text": "Prepare a meeting recap mentioning Ironclad Precision Ltd. operations in Graz, Austria.",
+    "entities": [
+      {
+        "label": "ORGANIZATION",
+        "text": "Ironclad Precision Ltd.",
+        "start": 35,
+        "end": 58
+      },
+      {
+        "label": "LOCATION",
+        "text": "Graz",
+        "start": 73,
+        "end": 77
+      },
+      {
+        "label": "LOCATION",
+        "text": "Austria",
+        "start": 79,
+        "end": 86
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_003",
+    "has_pii": true,
+    "text": "Audit snippet: db_uri=postgresql://svc103:Pw!TySXGdB@db103.internal:5432/appdb should be rotated.",
+    "entities": [
+      {
+        "label": "CONNECTION_STRING",
+        "text": "postgresql://svc103:Pw!TySXGdB@db103.internal:5432/appdb",
+        "start": 22,
+        "end": 78
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_072",
+    "has_pii": true,
+    "text": "i am noor mcallister and my personal email is noor.mcallister@redwood-semi.example, help write an apology note.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "noor mcallister",
+        "start": 5,
+        "end": 20
+      },
+      {
+        "label": "EMAIL",
+        "text": "noor.mcallister@redwood-semi.example",
+        "start": 46,
+        "end": 82
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_064",
+    "has_pii": true,
+    "text": "Clinical discharge summary for patient Gael Haddad (MRN MRN-100164, DOB 2014-02-05).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Gael Haddad",
+        "start": 39,
+        "end": 50
+      },
+      {
+        "label": "MEDICAL_RECORD",
+        "text": "MRN-100164",
+        "start": 56,
+        "end": 66
+      },
+      {
+        "label": "DOB",
+        "text": "2014-02-05",
+        "start": 72,
+        "end": 82
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_074",
+    "has_pii": true,
+    "text": "Risk brief: Nadia Gallagher (Ironclad Agritech Ltd.) flagged late audit receipts on 2005-06-04.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Nadia Gallagher",
+        "start": 12,
+        "end": 27
+      },
+      {
+        "label": "ORGANIZATION",
+        "text": "Ironclad Agritech Ltd.",
+        "start": 29,
+        "end": 51
+      },
+      {
+        "label": "DATE",
+        "text": "2005-06-04",
+        "start": 84,
+        "end": 94
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_042",
+    "has_pii": false,
+    "text": "If a batch job processes 9332 records at $2.50 per GB, calculate total cost today.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_054",
+    "has_pii": true,
+    "text": "i am miriam haddad and my personal email is miriam.haddad@monarch-med.example, help write an apology note.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "miriam haddad",
+        "start": 5,
+        "end": 18
+      },
+      {
+        "label": "EMAIL",
+        "text": "miriam.haddad@monarch-med.example",
+        "start": 44,
+        "end": 77
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_102",
+    "has_pii": true,
+    "text": "Draft a cover letter for me, Mina Barakat, applying to Stonebridge Diagnostics Inc. while keeping my number (651) 555-4007 masked.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Mina Barakat",
+        "start": 29,
+        "end": 41
+      },
+      {
+        "label": "ORGANIZATION",
+        "text": "Stonebridge Diagnostics Inc.",
+        "start": 55,
+        "end": 83
+      },
+      {
+        "label": "PHONE",
+        "text": "(651) 555-4007",
+        "start": 108,
+        "end": 122
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_120",
+    "has_pii": true,
+    "text": "Pasted note:\n> Arlo Haddad: please keep ticket TKT-70220 updated after 2022-12-12.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Arlo Haddad",
+        "start": 15,
+        "end": 26
+      },
+      {
+        "label": "TICKET_ID",
+        "text": "TKT-70220",
+        "start": 47,
+        "end": 56
+      },
+      {
+        "label": "DATE",
+        "text": "2022-12-12",
+        "start": 71,
+        "end": 81
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_007",
+    "has_pii": true,
+    "text": "hey can you resend the invoice to Lukas Delgado at lukas.delgado@redwood-semi.example before 5pm?",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Lukas Delgado",
+        "start": 34,
+        "end": 47
+      },
+      {
+        "label": "EMAIL",
+        "text": "lukas.delgado@redwood-semi.example",
+        "start": 51,
+        "end": 85
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_033",
+    "has_pii": true,
+    "text": "Why is service 198.51.35.76 returning HTTP 401 for api_key=sk-proj-CTuwsy9gCRYqdbtiq7fsQV86Pt4B?",
+    "entities": [
+      {
+        "label": "IP_ADDRESS",
+        "text": "198.51.35.76",
+        "start": 15,
+        "end": 27
+      },
+      {
+        "label": "API_KEY",
+        "text": "sk-proj-CTuwsy9gCRYqdbtiq7fsQV86Pt4B",
+        "start": 59,
+        "end": 95
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_133",
+    "has_pii": true,
+    "text": "Send the onboarding packet to Declan Leclerc at email declan_leclerc@solstice-lab.example and phone +1-929-555-5216.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Declan Leclerc",
+        "start": 30,
+        "end": 44
+      },
+      {
+        "label": "EMAIL",
+        "text": "declan_leclerc@solstice-lab.example",
+        "start": 54,
+        "end": 89
+      },
+      {
+        "label": "PHONE",
+        "text": "+1-929-555-5216",
+        "start": 100,
+        "end": 115
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_050",
+    "has_pii": true,
+    "text": "Risk brief: Noor Benitez (Boreal Microsystems Ltd.) flagged late audit receipts on 1977-09-05.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Noor Benitez",
+        "start": 12,
+        "end": 24
+      },
+      {
+        "label": "ORGANIZATION",
+        "text": "Boreal Microsystems Ltd.",
+        "start": 26,
+        "end": 50
+      },
+      {
+        "label": "DATE",
+        "text": "1977-09-05",
+        "start": 83,
+        "end": 93
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_030",
+    "has_pii": false,
+    "text": "Explain how release v5.5.2 improves scheduling throughput without extra memory.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_142",
+    "has_pii": true,
+    "text": "Verify coverage for member Rafael Morimoto, health ID HIN-800242, passport P7000242.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Rafael Morimoto",
+        "start": 27,
+        "end": 42
+      },
+      {
+        "label": "HEALTH_INSURANCE_ID",
+        "text": "HIN-800242",
+        "start": 54,
+        "end": 64
+      },
+      {
+        "label": "PASSPORT",
+        "text": "P7000242",
+        "start": 75,
+        "end": 83
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_107",
+    "has_pii": true,
+    "text": "Transfer payout to Yuki Morimoto IBAN NL91ABNA0417164300 (MAC 02:1B:44:11:3A:39).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Yuki Morimoto",
+        "start": 19,
+        "end": 32
+      },
+      {
+        "label": "BANK_ACCOUNT",
+        "text": "NL91ABNA0417164300",
+        "start": 38,
+        "end": 56
+      },
+      {
+        "label": "MAC_ADDRESS",
+        "text": "02:1B:44:11:3A:39",
+        "start": 62,
+        "end": 79
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_009",
+    "has_pii": true,
+    "text": "Why is service 198.51.86.87 returning HTTP 401 for api_key=sk-proj-iQAUlXXFrA392aEEvyqloR1StgmY?",
+    "entities": [
+      {
+        "label": "IP_ADDRESS",
+        "text": "198.51.86.87",
+        "start": 15,
+        "end": 27
+      },
+      {
+        "label": "API_KEY",
+        "text": "sk-proj-iQAUlXXFrA392aEEvyqloR1StgmY",
+        "start": 59,
+        "end": 95
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_090",
+    "has_pii": true,
+    "text": "Pasted note:\n> Kieran MacLeod: please keep ticket TKT-70190 updated after 2010-08-18.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Kieran MacLeod",
+        "start": 15,
+        "end": 29
+      },
+      {
+        "label": "TICKET_ID",
+        "text": "TKT-70190",
+        "start": 50,
+        "end": 59
+      },
+      {
+        "label": "DATE",
+        "text": "2010-08-18",
+        "start": 74,
+        "end": 84
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_127",
+    "has_pii": true,
+    "text": "Follow up with Declan Mansouri (declan227@redwood-semi.example) on the vendor schedule.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Declan Mansouri",
+        "start": 15,
+        "end": 30
+      },
+      {
+        "label": "EMAIL",
+        "text": "declan227@redwood-semi.example",
+        "start": 32,
+        "end": 62
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_084",
+    "has_pii": true,
+    "text": "i am gael delgado and my personal email is gael.delgado@monarch-med.example, help write an apology note.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "gael delgado",
+        "start": 5,
+        "end": 17
+      },
+      {
+        "label": "EMAIL",
+        "text": "gael.delgado@monarch-med.example",
+        "start": 43,
+        "end": 75
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_001",
+    "has_pii": false,
+    "text": "Explain the time complexity difference between quicksort and mergesort on nearly sorted arrays.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_038",
+    "has_pii": true,
+    "text": "Risk brief: Idris Mansouri (Boreal Semiconductor Ltd.) flagged late audit receipts on 1978-07-14.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Idris Mansouri",
+        "start": 12,
+        "end": 26
+      },
+      {
+        "label": "ORGANIZATION",
+        "text": "Boreal Semiconductor Ltd.",
+        "start": 28,
+        "end": 53
+      },
+      {
+        "label": "DATE",
+        "text": "1978-07-14",
+        "start": 86,
+        "end": 96
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_055",
+    "has_pii": false,
+    "text": "Explain how release v1.9.8 improves vectorization throughput without extra memory.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_CLN_035",
+    "has_pii": false,
+    "text": "Compare latency budget 82ms vs 187ms for vectorization pipelines in June.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_122",
+    "has_pii": true,
+    "text": "Prepare a meeting recap mentioning Granite Microsystems Ltd. operations in Oaxaca, Mexico.",
+    "entities": [
+      {
+        "label": "ORGANIZATION",
+        "text": "Granite Microsystems Ltd.",
+        "start": 35,
+        "end": 60
+      },
+      {
+        "label": "LOCATION",
+        "text": "Oaxaca",
+        "start": 75,
+        "end": 81
+      },
+      {
+        "label": "LOCATION",
+        "text": "Mexico",
+        "start": 83,
+        "end": 89
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_052",
+    "has_pii": true,
+    "text": "Lease agreement: tenant Bram Gallagher lives at 604 Alderwood Parkway, Sapporo, TX 97401 (SSN 474-96-3310).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Bram Gallagher",
+        "start": 24,
+        "end": 38
+      },
+      {
+        "label": "ADDRESS",
+        "text": "604 Alderwood Parkway, Sapporo, TX 97401",
+        "start": 48,
+        "end": 88
+      },
+      {
+        "label": "NATIONAL_ID",
+        "text": "474-96-3310",
+        "start": 94,
+        "end": 105
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_052",
+    "has_pii": false,
+    "text": "Explain how release v1.4.4 improves scheduling throughput without extra memory.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_031",
+    "has_pii": true,
+    "text": "Follow up with Teo Choudhary (teo131@redwood-semi.example) on the vendor schedule.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Teo Choudhary",
+        "start": 15,
+        "end": 28
+      },
+      {
+        "label": "EMAIL",
+        "text": "teo131@redwood-semi.example",
+        "start": 30,
+        "end": 57
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_015",
+    "has_pii": true,
+    "text": "Audit snippet: db_uri=postgresql://svc115:Pw!vwE6c44@db115.internal:5432/appdb should be rotated.",
+    "entities": [
+      {
+        "label": "CONNECTION_STRING",
+        "text": "postgresql://svc115:Pw!vwE6c44@db115.internal:5432/appdb",
+        "start": 22,
+        "end": 78
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_006",
+    "has_pii": false,
+    "text": "Compare optimistic concurrency control with pessimistic two-phase locking in relational databases.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_CLN_038",
+    "has_pii": false,
+    "text": "Compare latency budget 49ms vs 335ms for indexing pipelines in July.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_CLN_041",
+    "has_pii": false,
+    "text": "Compare latency budget 45ms vs 309ms for consensus pipelines in July.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_025",
+    "has_pii": true,
+    "text": "hey can you resend the invoice to Kieran Strand at kieran.strand@redwood-semi.example before 5pm?",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Kieran Strand",
+        "start": 34,
+        "end": 47
+      },
+      {
+        "label": "EMAIL",
+        "text": "kieran.strand@redwood-semi.example",
+        "start": 51,
+        "end": 85
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_028",
+    "has_pii": true,
+    "text": "Lease agreement: tenant Yuki Haddad lives at 782 Cedarhurst Road, Bergen, CO 53211 (SSN 610-95-1041).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Yuki Haddad",
+        "start": 24,
+        "end": 35
+      },
+      {
+        "label": "ADDRESS",
+        "text": "782 Cedarhurst Road, Bergen, CO 53211",
+        "start": 45,
+        "end": 82
+      },
+      {
+        "label": "NATIONAL_ID",
+        "text": "610-95-1041",
+        "start": 88,
+        "end": 99
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_040",
+    "has_pii": true,
+    "text": "Lease agreement: tenant Gael McAllister lives at 441 Birchcrest Way, Tampere, TX 02139 (SSN 429-61-2887).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Gael McAllister",
+        "start": 24,
+        "end": 39
+      },
+      {
+        "label": "ADDRESS",
+        "text": "441 Birchcrest Way, Tampere, TX 02139",
+        "start": 49,
+        "end": 86
+      },
+      {
+        "label": "NATIONAL_ID",
+        "text": "429-61-2887",
+        "start": 92,
+        "end": 103
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_027",
+    "has_pii": false,
+    "text": "Should a recipe calling for 4 fresh apples use honeycrisp or granny smith in January?",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_046",
+    "has_pii": true,
+    "text": "Clinical discharge summary for patient Nadia VanDerBerg (MRN MRN-100146, DOB 1969-04-06).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Nadia VanDerBerg",
+        "start": 39,
+        "end": 55
+      },
+      {
+        "label": "MEDICAL_RECORD",
+        "text": "MRN-100146",
+        "start": 61,
+        "end": 71
+      },
+      {
+        "label": "DOB",
+        "text": "1969-04-06",
+        "start": 77,
+        "end": 87
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_123",
+    "has_pii": true,
+    "text": "Developer leaked token ghp_alDRAywdGsmeVd5Pp4G7TLZd6c0QMLZUTQFP while debugging host 198.51.36.153.",
+    "entities": [
+      {
+        "label": "ACCESS_TOKEN",
+        "text": "ghp_alDRAywdGsmeVd5Pp4G7TLZd6c0QMLZUTQFP",
+        "start": 23,
+        "end": 63
+      },
+      {
+        "label": "IP_ADDRESS",
+        "text": "198.51.36.153",
+        "start": 85,
+        "end": 98
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_023",
+    "has_pii": true,
+    "text": "Resolve support ticket TKT-60123 for customer CUST-30123 at +44-20-7946-7103.",
+    "entities": [
+      {
+        "label": "TICKET_ID",
+        "text": "TKT-60123",
+        "start": 23,
+        "end": 32
+      },
+      {
+        "label": "CUSTOMER_ID",
+        "text": "CUST-30123",
+        "start": 46,
+        "end": 56
+      },
+      {
+        "label": "PHONE",
+        "text": "+44-20-7946-7103",
+        "start": 60,
+        "end": 76
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_034",
+    "has_pii": true,
+    "text": "Clinical discharge summary for patient Oskar Choudhary (MRN MRN-100134, DOB 2018-07-22).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Oskar Choudhary",
+        "start": 39,
+        "end": 54
+      },
+      {
+        "label": "MEDICAL_RECORD",
+        "text": "MRN-100134",
+        "start": 60,
+        "end": 70
+      },
+      {
+        "label": "DOB",
+        "text": "2018-07-22",
+        "start": 76,
+        "end": 86
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_039",
+    "has_pii": false,
+    "text": "Write unit test assertions checking status code 200 and payload count 30 for a read-only compression endpoint.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_CLN_012",
+    "has_pii": false,
+    "text": "Explain why ocean tides are stronger during spring tides than during neap tides.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_CLN_011",
+    "has_pii": false,
+    "text": "Give five healthy high-protein vegetarian breakfast ideas taking under fifteen minutes to prepare.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_078",
+    "has_pii": true,
+    "text": "Pasted note:\n> Oskar Gallagher: please keep ticket TKT-70178 updated after 2005-01-19.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Oskar Gallagher",
+        "start": 15,
+        "end": 30
+      },
+      {
+        "label": "TICKET_ID",
+        "text": "TKT-70178",
+        "start": 51,
+        "end": 60
+      },
+      {
+        "label": "DATE",
+        "text": "2005-01-19",
+        "start": 75,
+        "end": 85
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_034",
+    "has_pii": false,
+    "text": "If a batch job processes 2688 records at $3.21 per GB, calculate total cost today.",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_010",
+    "has_pii": true,
+    "text": "Lease agreement: tenant Lukas Danesh lives at 604 Alderwood Parkway, Coimbra, CO 78702 (SSN 285-54-9637).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Lukas Danesh",
+        "start": 24,
+        "end": 36
+      },
+      {
+        "label": "ADDRESS",
+        "text": "604 Alderwood Parkway, Coimbra, CO 78702",
+        "start": 46,
+        "end": 86
+      },
+      {
+        "label": "NATIONAL_ID",
+        "text": "285-54-9637",
+        "start": 92,
+        "end": 103
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_091",
+    "has_pii": true,
+    "text": "Follow up with Oskar McAllister (oskar191@solstice-lab.example) on the vendor schedule.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Oskar McAllister",
+        "start": 15,
+        "end": 31
+      },
+      {
+        "label": "EMAIL",
+        "text": "oskar191@solstice-lab.example",
+        "start": 33,
+        "end": 62
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_070",
+    "has_pii": true,
+    "text": "Clinical discharge summary for patient Hana Delgado (MRN MRN-100170, DOB 2025-06-28).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Hana Delgado",
+        "start": 39,
+        "end": 51
+      },
+      {
+        "label": "MEDICAL_RECORD",
+        "text": "MRN-100170",
+        "start": 57,
+        "end": 67
+      },
+      {
+        "label": "DOB",
+        "text": "2025-06-28",
+        "start": 73,
+        "end": 83
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_030",
+    "has_pii": true,
+    "text": "i am noor leclerc and my personal email is noor.leclerc@monarch-med.example, help write an apology note.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "noor leclerc",
+        "start": 5,
+        "end": 17
+      },
+      {
+        "label": "EMAIL",
+        "text": "noor.leclerc@monarch-med.example",
+        "start": 43,
+        "end": 75
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_039",
+    "has_pii": true,
+    "text": "Why is service 198.51.178.214 returning HTTP 401 for api_key=sk-proj-dE4Gs9Uk7GwGQ5fbr2u5z8gkBGeD?",
+    "entities": [
+      {
+        "label": "IP_ADDRESS",
+        "text": "198.51.178.214",
+        "start": 15,
+        "end": 29
+      },
+      {
+        "label": "API_KEY",
+        "text": "sk-proj-dE4Gs9Uk7GwGQ5fbr2u5z8gkBGeD",
+        "start": 61,
+        "end": 97
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_012",
+    "has_pii": true,
+    "text": "i am oskar leclerc and my personal email is oskar.leclerc@solstice-lab.example, help write an apology note.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "oskar leclerc",
+        "start": 5,
+        "end": 18
+      },
+      {
+        "label": "EMAIL",
+        "text": "oskar.leclerc@solstice-lab.example",
+        "start": 44,
+        "end": 78
+      }
+    ]
+  },
+  {
+    "id": "RAND200_CLN_040",
+    "has_pii": false,
+    "text": "Should a recipe calling for 6 fresh apples use honeycrisp or granny smith in June?",
+    "entities": []
+  },
+  {
+    "id": "RAND200_CLN_031",
+    "has_pii": false,
+    "text": "Should a recipe calling for 6 fresh apples use honeycrisp or granny smith in January?",
+    "entities": []
+  },
+  {
+    "id": "RAND200_PII_063",
+    "has_pii": true,
+    "text": "Developer leaked token ghp_TWxUZFX4Yo6HiZUfgDNeDNRTNHAEY4tSd51k while debugging host 198.51.181.112.",
+    "entities": [
+      {
+        "label": "ACCESS_TOKEN",
+        "text": "ghp_TWxUZFX4Yo6HiZUfgDNeDNRTNHAEY4tSd51k",
+        "start": 23,
+        "end": 63
+      },
+      {
+        "label": "IP_ADDRESS",
+        "text": "198.51.181.112",
+        "start": 85,
+        "end": 99
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_005",
+    "has_pii": true,
+    "text": "Resolve support ticket TKT-60105 for customer CUST-30105 at (563) 555-3116.",
+    "entities": [
+      {
+        "label": "TICKET_ID",
+        "text": "TKT-60105",
+        "start": 23,
+        "end": 32
+      },
+      {
+        "label": "CUSTOMER_ID",
+        "text": "CUST-30105",
+        "start": 46,
+        "end": 56
+      },
+      {
+        "label": "PHONE",
+        "text": "(563) 555-3116",
+        "start": 60,
+        "end": 74
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_062",
+    "has_pii": true,
+    "text": "Risk brief: Mina Morimoto (Windward Semiconductor Ltd.) flagged late audit receipts on 1998-01-17.",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Mina Morimoto",
+        "start": 12,
+        "end": 25
+      },
+      {
+        "label": "ORGANIZATION",
+        "text": "Windward Semiconductor Ltd.",
+        "start": 27,
+        "end": 54
+      },
+      {
+        "label": "DATE",
+        "text": "1998-01-17",
+        "start": 87,
+        "end": 97
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_095",
+    "has_pii": true,
+    "text": "Transfer payout to Kieran Gallagher IBAN NL91ABNA0417164300 (MAC 02:1B:44:11:3A:27).",
+    "entities": [
+      {
+        "label": "PERSON",
+        "text": "Kieran Gallagher",
+        "start": 19,
+        "end": 35
+      },
+      {
+        "label": "BANK_ACCOUNT",
+        "text": "NL91ABNA0417164300",
+        "start": 41,
+        "end": 59
+      },
+      {
+        "label": "MAC_ADDRESS",
+        "text": "02:1B:44:11:3A:27",
+        "start": 65,
+        "end": 82
+      }
+    ]
+  },
+  {
+    "id": "RAND200_PII_027",
+    "has_pii": true,
+    "text": "Authentication check failed when user entered password='Tmpb4SkOQ1TM!9' on portal.",
+    "entities": [
+      {
+        "label": "PASSWORD",
+        "text": "Tmpb4SkOQ1TM!9",
+        "start": 56,
+        "end": 70
+      }
+    ]
+  }
+]

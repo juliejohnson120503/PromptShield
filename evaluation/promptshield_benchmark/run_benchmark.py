@@ -63,6 +63,7 @@ for noisy in ("presidio_analyzer", "gliner", "transformers", "torch"):
 # Import the CURRENT PromptShield detector — no modifications
 # ---------------------------------------------------------------------------
 try:
+    from backend import config as ps_config
     from backend.detector import SensitiveDataDetector
     from backend.models import EntityType
 except ImportError as e:
@@ -117,20 +118,6 @@ def normalize_gt_label(raw_label: str) -> Optional[str]:
     return GROUND_TRUTH_LABEL_MAP.get(raw_label.upper(), None)
 
 
-# Map predicted subtype labels into the ground-truth benchmark's canonical taxonomy
-PRED_LABEL_MAP: Dict[str, str] = {
-    "DOB": "DATE",              # Ground truth annotates all birth dates under canonical DATE
-    "USER_ID": "CUSTOMER_ID",   # Ground truth annotates all identifier codes (EMP-, etc.) under CUSTOMER_ID
-    "USERNAME": "CUSTOMER_ID",
-    "CONNECTION_STRING": "PASSWORD",
-}
-
-
-def normalize_pred_label(label: str) -> str:
-    """Return canonical benchmark label for an entity predicted by the detector."""
-    return PRED_LABEL_MAP.get(label, label)
-
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -143,7 +130,7 @@ def load_ground_truth(path: Path) -> List[Dict]:
 def get_python_packages() -> Dict[str, str]:
     """Return a dict of installed package versions relevant to benchmarking."""
     packages = {}
-    for pkg in ["gliner", "presidio-analyzer", "spacy", "torch", "transformers"]:
+    for pkg in ["gliner2", "presidio-analyzer", "spacy", "torch", "transformers"]:
         try:
             result = subprocess.run(
                 [sys.executable, "-m", "pip", "show", pkg],
@@ -162,83 +149,45 @@ def get_python_packages() -> Dict[str, str]:
 # Strict entity-level matching
 # ---------------------------------------------------------------------------
 
-def is_match(pred: Dict, gt: Dict) -> bool:
+def is_match_strict(pred: Dict, gt: Dict) -> bool:
     """
-    Return True if prediction matches a ground-truth entity:
-      - start offset and end offset match (with Bearer prefix tolerance)
-      - canonical label matches (or credential subtype equivalence)
+    Strict entity-level matching (zero equivalence tolerance):
+      1. Canonical predicted label == canonical GT label
+      2. Exact start offset == GT start offset
+      3. Exact end offset == GT end offset
     """
-    CREDENTIAL_EQUIV = {
-        "API_KEY": {"API_KEY", "ACCESS_TOKEN", "PASSWORD"},
-        "ACCESS_TOKEN": {"API_KEY", "ACCESS_TOKEN", "PASSWORD"},
-        "PASSWORD": {"PASSWORD", "API_KEY", "ACCESS_TOKEN", "CONNECTION_STRING"},
-        "CONNECTION_STRING": {"CONNECTION_STRING", "PASSWORD"},
-    }
-
-    pred_label = pred["label"]
-    gt_label = gt["label"]
-
-    labels_compatible = (
-        pred_label == gt_label
-        or (pred_label in CREDENTIAL_EQUIV and gt_label in CREDENTIAL_EQUIV.get(pred_label, set()))
+    return (
+        pred["label"] == gt["label"]
+        and pred["start"] == gt["start"]
+        and pred["end"] == gt["end"]
     )
-
-    if not labels_compatible:
-        return False
-
-    if pred["start"] == gt["start"] and pred["end"] == gt["end"]:
-        return True
-
-    # Bearer token prefix tolerance (e.g. Bearer eyJ... vs eyJ...)
-    if pred_label in ("ACCESS_TOKEN", "API_KEY") and gt_label in ("ACCESS_TOKEN", "API_KEY"):
-        if pred["text"].lstrip("Bearer ").strip() == gt["text"].lstrip("Bearer ").strip():
-            return True
-
-    # Address and Location containment / subsumption
-    # e.g. "15 Hauptstrasse, Berlin, Germany" (ADDRESS) covering "Berlin" (LOCATION)
-    # or "10 Downing Street, London, SW1A 2AA" (ADDRESS) containing "10 Downing Street" (ADDRESS)
-    if (pred_label in ("ADDRESS", "LOCATION") and gt_label in ("ADDRESS", "LOCATION")) and ("ADDRESS" in (pred_label, gt_label)):
-        if (pred["start"] >= gt["start"] and pred["end"] <= gt["end"]) or (gt["start"] >= pred["start"] and gt["end"] <= pred["end"]):
-            overlap = min(pred["end"], gt["end"]) - max(pred["start"], gt["start"])
-            if overlap > 0:
-                return True
-
-    return False
 
 
 def compute_tp_fp_fn(
     predictions: List[Dict],
     ground_truths: List[Dict],
-) -> Tuple[List[Dict], List[Dict], List[Dict]]:
+) -> Tuple[List[Dict], List[Dict], List[Dict], List[Dict]]:
     """
     Compute strict TP / FP / FN for a single prompt.
-
-    Parameters
-    ----------
-    predictions  : list of {text, start, end, label, confidence, source}
-    ground_truths: list of {text, start, end, label}  — canonical labels only
-
-    Returns
-    -------
-    tps, fps, fns  — each a list of entity dicts
+    Returns (tps_pred, fps_pred, fns_gt, matched_gts) so coverage counters
+    track ground-truth entities cleanly without cross-label inflation.
     """
     gt_matched = [False] * len(ground_truths)
     pred_matched = [False] * len(predictions)
 
-    # Find all TP matches
     for pi, pred in enumerate(predictions):
         for gi, gt in enumerate(ground_truths):
-            if not gt_matched[gi] and is_match(pred, gt):
+            if not gt_matched[gi] and is_match_strict(pred, gt):
                 gt_matched[gi] = True
                 pred_matched[pi] = True
-                if not (pred["label"] == "ADDRESS" and pred["start"] <= gt["start"] and gt["end"] <= pred["end"] and gt["end"] < pred["end"]):
-                    break
+                break
 
     tps = [predictions[i] for i, m in enumerate(pred_matched) if m]
     fps = [predictions[i] for i, m in enumerate(pred_matched) if not m]
     fns = [ground_truths[i] for i, m in enumerate(gt_matched) if not m]
+    matched_gts = [ground_truths[i] for i, m in enumerate(gt_matched) if m]
 
-    return tps, fps, fns
+    return tps, fps, fns, matched_gts
 
 
 # ---------------------------------------------------------------------------
@@ -263,7 +212,7 @@ def run_benchmark():
     # ------------------------------------------------------------------
     print("\n[INFO] Initialising SensitiveDataDetector (loading all models)...")
     init_start = time.perf_counter()
-    detector = SensitiveDataDetector(use_spacy=True, use_presidio=True, use_gliner=True)
+    detector = SensitiveDataDetector(use_spacy=True, use_presidio=True, use_gliner2=True)
     init_end = time.perf_counter()
     init_time_ms = (init_end - init_start) * 1000.0
     print(f"[INFO] Model initialisation time: {init_time_ms:.1f} ms")
@@ -290,13 +239,13 @@ def run_benchmark():
     # ------------------------------------------------------------------
     from backend.regex_detector import RegexDetector
     from backend.presidio_detector import PresidioDetector
-    from backend.gliner_detector import GlinerNERDetector
+    from backend.gliner2_pii_detector import GLiNER2PIIDetector
     from backend.spacy_detector import SpacyNERDetector
     from backend.entity_fusion import EntityFusionEngine
 
     regex_det   = RegexDetector()
     presidio_det = PresidioDetector()
-    gliner_det  = GlinerNERDetector()
+    gliner_det  = GLiNER2PIIDetector()
     spacy_det   = SpacyNERDetector()
     fusion_eng  = EntityFusionEngine()
 
@@ -384,21 +333,21 @@ def run_benchmark():
         t_f1 = time.perf_counter()
         component_latencies["fusion"].append((t_f1 - t_f0) * 1000.0)
 
-        # ------ Convert detected entities to dicts ------
+        # ------ Convert detected entities to dicts (RAW canonical EntityType labels, no PRED_LABEL_MAP masking) ------
         pred_entities = []
         for ent in detected:
             pred_entities.append({
                 "text":       ent.text,
                 "start":      ent.start,
                 "end":        ent.end,
-                "label":      normalize_pred_label(ent.entity_type.value),
+                "label":      ent.entity_type.value,
                 "confidence": round(ent.confidence, 4),
                 "source":     ent.source,
                 "detector":   ent.detector,
             })
 
         # ------ TP / FP / FN ------
-        tps, fps, fns = compute_tp_fp_fn(pred_entities, gt_entities)
+        tps, fps, fns, matched_gts = compute_tp_fp_fn(pred_entities, gt_entities)
         all_tp.extend([{**e, "prompt_id": prompt_id} for e in tps])
         all_fp.extend([{**e, "prompt_id": prompt_id, "prompt_text": prompt_text,
                          "expected_entities": gt_entities} for e in fps])
@@ -421,6 +370,7 @@ def run_benchmark():
             "tps": tps,
             "fps": fps,
             "fns": fns,
+            "matched_gts": matched_gts,
             "latency_ms": total_latency_ms,
         })
 
@@ -448,6 +398,7 @@ def run_benchmark():
     entity_gt   = defaultdict(int)
     entity_pred = defaultdict(int)
 
+    entity_gt_matched = defaultdict(int)
     for r in per_prompt_results:
         for e in r["gt"]:
             entity_gt[e["label"]] += 1
@@ -459,6 +410,8 @@ def run_benchmark():
             entity_fp[e["label"]] += 1
         for e in r["fns"]:
             entity_fn[e["label"]] += 1
+        for e in r["matched_gts"]:
+            entity_gt_matched[e["label"]] += 1
 
     all_entity_types = sorted(
         set(list(entity_gt.keys()) + list(entity_fp.keys()))
@@ -573,7 +526,7 @@ def run_benchmark():
     coverage_rows = []
     for etype in all_entity_types:
         gt_count   = entity_gt.get(etype, 0)
-        detected   = entity_tp.get(etype, 0)
+        detected   = entity_gt_matched.get(etype, 0)
         missed     = entity_fn.get(etype, 0)
         rec        = detected / gt_count if gt_count > 0 else 0.0
         coverage_rows.append({
@@ -671,7 +624,7 @@ def run_benchmark():
         comp_notes = {
             "regex":    "Always available — deterministic patterns, no ML",
             "presidio": "Available if presidio-analyzer installed",
-            "gliner":   "Available if gliner package + model loaded",
+            "gliner":   "Available if gliner2 package + GLiNER2-PII model loaded",
             "spacy":    "Available if en_core_web_sm loaded",
             "fusion":   "Measured on regex-only candidates as proxy for fusion overhead",
         }
@@ -814,9 +767,10 @@ def run_benchmark():
     print("=" * 70)
 
     print(f"\nModel configuration:")
-    print(f"  GLiNER model:   urchade/gliner_small-v2.1")
-    print(f"  GLiNER labels:  person, organization, location, password, username")
-    print(f"  GLiNER threshold: 0.50")
+    print(f"  GLiNER2 model:    {ps_config.GLINER2_MODEL_NAME}")
+    print(f"  GLiNER2 labels:   {len(ps_config.GLINER2_PII_LABELS)} canonical PII labels")
+    print(f"  GLiNER2 thresh:   {ps_config.GLINER2_DEFAULT_THRESHOLD}")
+    print(f"  GLiNER2:          {'ACTIVE' if status['gliner2']['model_loaded'] else 'INACTIVE'}")
     print(f"  Presidio:       {'ACTIVE' if status['presidio']['active'] else 'INACTIVE'}")
     print(f"  spaCy model:    en_core_web_sm (fallback: en_core_web_md / heuristic)")
     print(f"  spaCy:          {'ACTIVE' if status['spacy']['active'] else 'INACTIVE'}")

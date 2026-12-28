@@ -17,6 +17,7 @@ KEY DESIGN PRINCIPLES
   before being returned.
 """
 
+import contextlib
 import logging
 import importlib.util
 import re
@@ -161,9 +162,33 @@ class GLiNER2PIIDetector:
         """Return True if the GLiNER2 model is loaded and ready."""
         return self._get_model(self.model_name) is not None
 
+    @staticmethod
+    def _inference_context():
+        try:
+            import torch
+            return torch.inference_mode()
+        except Exception:
+            return contextlib.nullcontext()
+
+    def _extract_dict_to_raw(self, extraction: Any) -> List[Dict[str, Any]]:
+        raw_entities: List[Dict[str, Any]] = []
+        entity_dict = extraction.get("entities", extraction) if isinstance(extraction, dict) else {}
+        for lbl, items in entity_dict.items():
+            if isinstance(items, list):
+                for item in items:
+                    if isinstance(item, dict):
+                        raw_entities.append({
+                            "label": lbl,
+                            "text": item.get("text", ""),
+                            "start": item.get("start", -1),
+                            "end": item.get("end", -1),
+                            "score": item.get("confidence", self.threshold),
+                        })
+        return raw_entities
+
     def detect(self, prompt: str) -> List[DetectedEntity]:
         """
-        Extract PII entities from *prompt* using GLiNER2-PII.
+        Extract PII entities from *prompt* using GLiNER2-PII under torch.inference_mode().
 
         For every detection:
           - native GLiNER2 label is preserved in entity.metadata["gliner2_label"]
@@ -181,43 +206,68 @@ class GLiNER2PIIDetector:
         if model is None:
             return []
 
-        raw_entities = []
+        raw_entities: List[Dict[str, Any]] = []
         if hasattr(model, "extract_entities"):
             try:
-                extraction = model.extract_entities(
-                    prompt,
-                    self.labels,
-                    threshold=self.threshold,
-                    include_confidence=True,
-                    include_spans=True,
-                )
-                entity_dict = extraction.get("entities", extraction) if isinstance(extraction, dict) else {}
-                for lbl, items in entity_dict.items():
-                    if isinstance(items, list):
-                        for item in items:
-                            if isinstance(item, dict):
-                                raw_entities.append({
-                                    "label": lbl,
-                                    "text": item.get("text", ""),
-                                    "start": item.get("start", -1),
-                                    "end": item.get("end", -1),
-                                    "score": item.get("confidence", self.threshold),
-                                })
+                with self._inference_context():
+                    extraction = model.extract_entities(
+                        prompt,
+                        self.labels,
+                        threshold=self.threshold,
+                        include_confidence=True,
+                        include_spans=True,
+                    )
+                raw_entities = self._extract_dict_to_raw(extraction)
             except Exception as exc:
                 logger.warning("[GLiNER2PIIDetector] extract_entities failed: %s", exc)
                 return []
         elif hasattr(model, "predict_entities"):
             try:
-                raw_entities = model.predict_entities(
-                    prompt,
-                    self.labels,
-                    flat_ner=True,
-                    threshold=self.threshold,
-                )
+                with self._inference_context():
+                    raw_entities = model.predict_entities(
+                        prompt,
+                        self.labels,
+                        flat_ner=True,
+                        threshold=self.threshold,
+                    )
             except Exception as exc:
                 logger.warning("[GLiNER2PIIDetector] predict_entities failed: %s", exc)
                 return []
 
+        return self._postprocess_raw_entities(raw_entities, prompt)
+
+    def detect_batch(self, prompts: List[str], batch_size: int = 8) -> List[List[DetectedEntity]]:
+        """Batch-extract PII entities across multiple prompts cleanly."""
+        if not prompts:
+            return []
+        model = self._get_model(self.model_name)
+        if model is None:
+            return [[] for _ in prompts]
+        if hasattr(model, "batch_extract_entities"):
+            non_empty_indices = [i for i, p in enumerate(prompts) if p and p.strip()]
+            results: List[List[DetectedEntity]] = [[] for _ in prompts]
+            if not non_empty_indices:
+                return results
+            try:
+                sub_prompts = [prompts[i] for i in non_empty_indices]
+                with self._inference_context():
+                    extractions = model.batch_extract_entities(
+                        sub_prompts,
+                        self.labels,
+                        batch_size=batch_size,
+                        threshold=self.threshold,
+                        include_confidence=True,
+                        include_spans=True,
+                    )
+                for orig_idx, ext in zip(non_empty_indices, extractions):
+                    raw_entities = self._extract_dict_to_raw(ext)
+                    results[orig_idx] = self._postprocess_raw_entities(raw_entities, prompts[orig_idx])
+                return results
+            except Exception as exc:
+                logger.warning("[GLiNER2PIIDetector] batch_extract_entities failed, falling back: %s", exc)
+        return [self.detect(p) for p in prompts]
+
+    def _postprocess_raw_entities(self, raw_entities: List[Dict[str, Any]], prompt: str) -> List[DetectedEntity]:
         entities: List[DetectedEntity] = []
 
         for ent in raw_entities:
@@ -331,9 +381,12 @@ class GLiNER2PIIDetector:
             if entity_type == EntityType.BANK_ACCOUNT and not validators.validate_bank_account(text):
                 continue
 
-            # Format validation for CUSTOMER_ID, USER_ID, TICKET_ID, ORDER_ID, USERNAME
-            if entity_type in (EntityType.CUSTOMER_ID, EntityType.USER_ID, EntityType.TICKET_ID, EntityType.ORDER_ID, EntityType.USERNAME):
+            # Format validation for customer/user/ticket/order IDs and usernames
+            if entity_type in (EntityType.CUSTOMER_ID, EntityType.USER_ID, EntityType.TICKET_ID, EntityType.ORDER_ID):
                 if not validators.validate_structured_id(text, prompt, start):
+                    continue
+            if entity_type == EntityType.USERNAME:
+                if not validators.validate_username(text, prompt, start):
                     continue
 
             # Format validation for PHONE

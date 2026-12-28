@@ -360,6 +360,9 @@ class MappingStore:
         native_label: Optional[str] = None,
         policy_decision: Optional[str] = None,
         disclosure_allowed: bool = True,
+        is_first_party: Optional[bool] = None,
+        provenance: str = "TRUSTED_USER",
+        is_trusted_provenance: bool = True,
     ) -> None:
         """Register a placeholder to raw value association with security metadata under a session."""
         with self._lock:
@@ -379,6 +382,9 @@ class MappingStore:
                 "native_label": native_label or entity_type.value.lower(),
                 "policy_decision": policy_decision or "MASK",
                 "disclosure_allowed": disclosure_allowed,
+                "is_first_party": is_first_party,
+                "provenance": provenance,
+                "is_trusted_provenance": is_trusted_provenance,
             }
             self._session_timestamps[session_id] = time.time()
             self._last_session_id = session_id
@@ -395,6 +401,9 @@ class MappingStore:
         native_label: Optional[str] = None,
         policy_decision: Optional[str] = None,
         disclosure_allowed: bool = True,
+        is_first_party: Optional[bool] = None,
+        provenance: str = "TRUSTED_USER",
+        is_trusted_provenance: bool = True,
     ) -> None:
         """Convenience alias for store_mapping."""
         et = entity_type or EntityType.PII_OTHER
@@ -408,6 +417,9 @@ class MappingStore:
             native_label=native_label,
             policy_decision=policy_decision,
             disclosure_allowed=disclosure_allowed,
+            is_first_party=is_first_party,
+            provenance=provenance,
+            is_trusted_provenance=is_trusted_provenance,
         )
 
     def get_mappings(self, session_id: str) -> Dict[str, str]:

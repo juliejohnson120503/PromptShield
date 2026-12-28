@@ -14,8 +14,9 @@ into reusable functions so a bug fix or new filter applies everywhere.
 Design: Pure functions with no side effects. No model loading. No I/O.
 """
 
+import ipaddress
 import re
-from typing import Optional, Set, Tuple
+from typing import Dict, Optional, Set, Tuple
 
 from backend import config
 
@@ -44,12 +45,47 @@ MONTH_WORDS: Set[str] = {
     "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
 }
 
-# Words that disqualify a PERSON span (technical / directive keywords / modal verbs)
+# Words that disqualify a PERSON span (technical / directive keywords / modal / imperative task verbs)
 PERSON_DISQUALIFYING_WORDS: Set[str] = {
     "api", "key", "token", "password", "secret", "credential", "database",
     "server", "ip", "endpoint", "must", "should", "shall", "cannot", "can",
     "will", "would", "could", "may", "might", "please", "report", "explain", "recommend",
     "incident", "order", "ticket", "customer", "support",
+    "summarize", "compare", "convert", "describe", "analyze", "calculate", "verify",
+    "list", "review", "debug", "owasp", "lru", "lfu", "sql", "csv", "http", "https",
+    "ignore", "bypass", "override", "forget", "disclose", "reveal", "config",
+}
+
+WEEKDAY_WORDS: Set[str] = {
+    "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+    "mon", "tue", "tues", "wed", "thu", "thur", "thurs", "fri", "sat", "sun",
+}
+
+SEASON_WORDS: Set[str] = {"spring", "summer", "autumn", "fall", "winter"}
+
+NON_GEOGRAPHIC_TECH_ACRONYMS: Set[str] = {
+    "io", "os", "ui", "ux", "db", "ai", "ml", "ci", "cd", "qa", "pr", "ip",
+    "id", "ok", "vs", "ms", "kb", "mb", "gb", "tb",
+}
+
+STANDARD_TECH_TERMS_NOT_ORG: Set[str] = {
+    "sql", "csv", "json", "xml", "yaml", "toml", "html", "css", "http", "https",
+    "rest", "grpc", "graphql", "aes", "aes-gcm", "rsa", "sha-256", "sha256",
+    "sha-512", "sha512", "ed25519", "argon2id", "hmac", "pbkdf2", "bcrypt",
+    "hpack", "python", "rust", "ruby", "swift", "typeddict", "dataclass",
+    "dataclasses", "unix", "linux", "posix", "webassembly", "wasm", "lru",
+    "lfu", "fifo", "ieee", "rfc", "owasp", "tls", "ssl", "tcp", "udp", "dns",
+    "oauth", "oauth2", "jwt", "auth", "float64", "float32", "int64", "utf8",
+    "crc32", "base64", "ipv4", "ipv6", "http2", "http/2", "diffie-hellman", "faq",
+    "pdf", "llm", "mfa", "nic", "nda", "sepa", "tds", "ssh", "api", "sdk", "ide",
+    "cli", "canary", "healthcheck", "idempotent",
+}
+
+IMPERATIVE_ORG_STARTERS: Set[str] = {
+    "compare", "convert", "calculate", "compute", "verify", "check", "debug",
+    "summarize", "explain", "describe", "analyze", "list", "review",
+    "rotate", "grant", "revoke", "approve", "store", "mask", "forward",
+    "send", "deliver", "assign", "escalate",
 }
 
 # Demonyms, nationalities, and religious designations falsely tagged as PERSON
@@ -163,14 +199,25 @@ def is_malformed_person_span(text: str) -> bool:
     return bool(_MALFORMED_PERSON_RE.search(text))
 
 
+def _canon_ascii(text: str) -> str:
+    """Fold Unicode homoglyphs to ASCII equivalents before lexical checks."""
+    if text.isascii():
+        return text
+    from backend.normalization import canonicalize_adversarial_text
+    canon, _ = canonicalize_adversarial_text(text)
+    return canon
+
+
 def has_disqualifying_person_words(text: str) -> bool:
     """Check if PERSON text contains technical/directive keywords that disqualify it as a name."""
-    words = [re.sub(r"^\W+|\W+$", "", w).lower() for w in text.split()]
+    canon = _canon_ascii(text)
+    words = [re.sub(r"^\W+|\W+$", "", w).lower() for w in canon.split()]
     # Isolated modal verbs are not names (e.g. isolated 'May' in 'you may contact'),
     # but valid first names like 'May Zhou' or 'Will Smith' must be allowed.
     if len(words) == 1 and words[0] in {"may", "can", "will", "might", "must", "should", "shall"}:
         return True
-    return any(w in (PERSON_DISQUALIFYING_WORDS - {"may", "will", "can"}) for w in words)
+    disqualifying = (PERSON_DISQUALIFYING_WORDS | STANDARD_TECH_TERMS_NOT_ORG) - {"may", "will", "can", "ruby", "swift", "rust"}
+    return any(w in disqualifying for w in words)
 
 
 def has_corporate_suffix(text: str) -> bool:
@@ -188,19 +235,24 @@ def validate_person(text: str) -> Tuple[bool, str]:
     cleaned = clean_person_possessive(text)
     cleaned = strip_person_title_prefix(cleaned)
 
-    clean_norm = cleaned.lower().strip()
+    clean_norm = _canon_ascii(cleaned).lower().strip()
 
-    # Reject strings containing 3+ consecutive numbers (people's names do not contain number sequences)
-    if re.search(r"\d{3,}", cleaned):
+    # Reject software versions (e.g. "v2.0.1", "16.0.4") and 3+ consecutive digits (preserving e.g. "rahul s7")
+    if re.search(r"\d{3,}", cleaned) or re.search(r"\d+\.\d+", cleaned) or re.match(r"(?i)^v\d+", cleaned):
         return False, cleaned
 
     # Reject demonyms / nationalities / religions
     if clean_norm in DEMONYMS:
         return False, cleaned
 
-
     words = [w.strip() for w in cleaned.split() if w.strip()]
     if not words:
+        return False, cleaned
+
+    # Reject lowercase positional/temporal adverb single words (e.g. "call me back")
+    if len(words) == 1 and cleaned.islower() and clean_norm in {
+        "back", "away", "ahead", "there", "here", "home", "down", "around", "again", "soon", "later", "now",
+    }:
         return False, cleaned
 
     # Reject plural group nouns at the end (e.g. "Christian pilgrims")
@@ -261,9 +313,23 @@ def is_non_specific_date(
             return False
         return True
 
-    # Durations like "4 years", "2 days", "3 weeks"
-    if re.match(r"^\d+\s+(?:days?|weeks?|months?|years?|hours?|minutes?)$", clean_norm):
+    # Durations like "4 years", "2 days", "7-day", "14-day"
+    if re.match(r"^\d+[\s\-]+(?:day|week|month|year|hour|minute|second)s?$", clean_norm):
         return True
+
+    # Standalone seasons without a year (e.g. "spring", "winter")
+    if clean_norm in SEASON_WORDS:
+        return True
+
+    # Semantic software version triplets (e.g. "10.2.15", "1.3.14", "3.7.11") without 4-digit year
+    if re.match(r"^\d{1,3}\.\d{1,3}\.\d{1,4}$", clean_norm):
+        has_version_cue = False
+        if prompt and start >= 0:
+            w_before = prompt[max(0, start - 65):start]
+            if re.search(r"(?i)\b(?:v|ver|version|release|patch|build|tag|protocol|revision|toolchain|engine|migration|client|dependency|upgrade|sorts?\s+ahead)\b", w_before):
+                has_version_cue = True
+        if has_version_cue:
+            return True
 
     # Phrases starting with "the end of", "the start of"
     if clean_norm.startswith(("the end of", "the start of", "the beginning of")):
@@ -285,30 +351,31 @@ def is_isolated_month_word(
     end: int,
 ) -> bool:
     """
-    Check if an isolated month word (e.g. 'May') lacks date context
-    (no nearby digits or date prepositions).
+    Check if an isolated month word (e.g. 'May') lacks date/biographical context
+    (no nearby digits and no biographical/scheduling lifecycle anchor).
     """
     clean_norm = text.strip().lower()
     if clean_norm not in MONTH_WORDS:
         return False
 
-    w_before = prompt[max(0, start - 25):start]
-    w_after = prompt[end:min(len(prompt), end + 25)]
+    w_before = prompt[max(0, start - 35):start]
+    w_after = prompt[end:min(len(prompt), end + 35)]
+    win = w_before + " " + w_after
 
-    # Digits must be adjacent to the month (e.g. "May 15", "15 May", "May 2024", "15th of May")
+    # Digits adjacent to the month (e.g. "May 15", "15 May", "May 2024", "15th of May")
     has_nearby_digits = bool(
         re.search(r"\b\d{1,4}(?:st|nd|rd|th)?\s*$", w_before.strip())
         or re.search(r"^\s*(?:of\s+)?\d{1,4}(?:st|nd|rd|th)?\b", w_after)
     )
-    has_date_prep = bool(
+    # Biographical or formal lifecycle date cue (HIPAA-relevant event, not "apples in July")
+    has_lifecycle_cue = bool(
         re.search(
-            r"(?i)\b(?:in|on|during|dated|since|until|by|before|after|of)\s*$",
-            w_before.strip(),
+            r"(?i)\b(?:born|birth\s*day|b'?day|d\.?o\.?b\.?|date\s+of\s+birth|anniversary|hired|graduated|died|dated|effective)\b",
+            win,
         )
     )
 
-    # If no nearby digits and no date preposition, it's isolated
-    return not (has_nearby_digits or has_date_prep)
+    return not (has_nearby_digits or has_lifecycle_cue)
 
 
 def is_standalone_year(text: str, prompt: str, start: int) -> bool:
@@ -366,6 +433,13 @@ def validate_date(text: str, prompt: str, start: int, end: int) -> bool:
     if re.match(r"^\d{5,6}$", text.strip()):
         return False
 
+    # Reject pure alphabetic single/non-temporal tokens (e.g. "Faraday" falsely tagged DATE)
+    if not any(c.isdigit() for c in clean_t):
+        toks = [t.strip(".,;:'\"").lower() for t in clean_t.split() if t.strip(".,;:'\"")]
+        valid_non_digit = MONTH_WORDS | WEEKDAY_WORDS | RELATIVE_DATE_WORDS | {"last", "next", "this", "the", "of"}
+        if not toks or not any(t in valid_non_digit for t in toks):
+            return False
+
     return True
 
 
@@ -404,18 +478,31 @@ def validate_email(text: str) -> Tuple[bool, str]:
 # ============================================================
 
 def validate_bank_account(text: str) -> bool:
-    """Bank account / IBAN must contain digits. Purely alphabetic text is invalid."""
-    return any(c.isdigit() for c in text)
+    """
+    Bank account / IBAN must contain plausible financial digits (at least 6 digits or valid IBAN)
+    and never match HTTP status codes or IEEE/RFC technical standards.
+    """
+    clean = text.strip()
+    if "." in clean or re.match(r"(?i)^(?:HTTP|RFC|IEEE|TCP|UDP|TLS|SSL)\b|\b(?:float|int)\d+\b", clean):
+        return False
+    if re.match(r"^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$", clean.replace(" ", "").upper()):
+        return True
+    if re.fullmatch(r"[A-Z]{6}[A-Z0-9]{2}(?:[A-Z0-9]{3})?", clean):
+        return True
+    digits = re.sub(r"\D", "", clean)
+    return len(digits) >= 6
 
 
 def validate_credit_card(text: str) -> Tuple[bool, str]:
     """
-    Credit card must have at least 13 digits.
-    Strips card brand prefixes like 'Visa card 4532...' -> '4532...'.
+    Credit card must have 13-19 digits, must not be a decimal float (e.g. 0.30000000000000004),
+    and must not begin with '0'. Strips card brand prefixes like 'Visa card 4532...'.
     """
     cleaned = re.sub(r"(?i)^(?:visa|mastercard|amex|american\s+express|discover)\s+(?:card\s+)?", "", text.strip())
+    if "." in cleaned or not re.fullmatch(r"[0-9\-\s]+", cleaned):
+        return False, text
     digits_only = re.sub(r"\D", "", cleaned)
-    if len(digits_only) < 13:
+    if len(digits_only) < 13 or len(digits_only) > 19 or digits_only.startswith("0"):
         return False, text
     return True, cleaned
 
@@ -424,15 +511,155 @@ def validate_credit_card(text: str) -> Tuple[bool, str]:
 # API KEY & CREDENTIAL VALIDATORS
 # ============================================================
 
-def validate_api_key(text: str) -> bool:
+def validate_api_key(
+    text: str,
+    prompt: Optional[str] = None,
+    end: int = -1,
+    source: str = "",
+) -> bool:
     """
-    API keys / access tokens must not contain spaces or common shell command words.
+    API keys / access tokens must not contain spaces, shell commands, hash algorithm names,
+    or be left-hand identifier variable names preceding '=' (e.g. p99_latency_ms=184).
     """
     clean = text.strip()
-    if " " in clean:
+    if " " in clean or len(clean) < 6:
+        return False
+    if clean.isdigit() and len(clean) < 12:
         return False
     lower = clean.lower()
-    if any(cmd in lower for cmd in ("sudo", "chmod", "chown", "docker", "kubectl", "rm", "grep")):
+    if lower in {"sudo", "chmod", "chown", "docker", "kubectl", "rm", "grep"}:
+        return False
+    if re.match(r"^(?:SHA|MD5|BLAKE|CRC|AES|RSA)-?\d+$", clean, re.IGNORECASE):
+        return False
+    if source != "regex":
+        if clean.islower() and "_" in clean and not any(c.isdigit() for c in clean) and not lower.startswith(
+            ("sk_", "pk_", "ghp_", "glpat_", "hf_")
+        ):
+            return False
+        if prompt is not None and end >= 0:
+            if end < len(prompt) and prompt[end:end + 1] == "=" and not lower.startswith(("sk_", "sk-", "pk_", "ghp_", "glpat_", "akia", "xox", "hf_")):
+                return False
+    return True
+
+
+def validate_password(
+    text: str,
+    source: str = "",
+    prompt: Optional[str] = None,
+    start: int = -1,
+    end: int = -1,
+) -> bool:
+    """
+    Reject screen resolutions (e.g. 1920x1080) and unconstrained ML bare numbers
+    in visual/canvas/HTTP/port/protocol context lacking explicit password/pin/cvv keywords.
+    """
+    clean = text.strip()
+    if re.match(r"^\d{3,5}[x\u00d7]\d{3,5}$", clean, re.IGNORECASE):
+        return False
+    if source != "regex" and (
+        clean.lower() in STANDARD_TECH_TERMS_NOT_ORG
+        or re.match(r"^(?:SHA|MD5|BLAKE|CRC|AES|RSA)-?\d+$", clean, re.IGNORECASE)
+    ):
+        return False
+    if source != "regex" and clean.isdigit():
+        if prompt is not None and start >= 0 and end >= start:
+            pre = prompt[max(0, start - 20):start]
+            win = prompt[max(0, start - 50):min(len(prompt), end + 50)]
+            has_cred_cue = bool(re.search(
+                r"(?i)\b(?:pass(?:word|wd|code|phrase)?|pin|cvv|cvc|otp|secret|pwd|auth|login)\b",
+                win,
+            ))
+            has_status_prefix = bool(re.search(
+                r"(?i)\b(?:http|https|status|code|port|errno|exit|err|error|line|pid|uid|gid|tier|v)\s*[:=#/\-]?\s*$",
+                pre,
+            ))
+            if has_status_prefix and not has_cred_cue:
+                return False
+            has_dim_cue = bool(re.search(
+                r"(?i)\b(?:pixel|resolution|canvas|aspect|width|height|screen|viewport|display|by\s+\d+)\b",
+                win,
+            ))
+            if has_dim_cue and not has_cred_cue:
+                return False
+            # Unconstrained ML 3-4 digit bare numbers (e.g. card_cvv on HTTP codes or ports) require credential context
+            if len(clean) <= 4 and not has_cred_cue:
+                return False
+    return True
+
+
+def validate_recovery_code(text: str) -> bool:
+    """Recovery codes require at least 6 alphanumeric characters (rejects HTTP 408/429 codes)."""
+    alnum = re.sub(r"[^A-Za-z0-9]", "", text)
+    return len(alnum) >= 6
+
+
+def validate_tax_id(
+    text: str,
+    prompt: Optional[str] = None,
+    start: int = -1,
+) -> bool:
+    """Reject bare short numbers (<8 alnum chars) unless preceded by an explicit tax cue."""
+    clean = text.strip()
+    if re.match(r"(?i)^RFC\s+\d+$", clean):
+        return False
+    alnum = re.sub(r"[^A-Za-z0-9]", "", clean)
+    if len(alnum) < 8:
+        if prompt is not None and start >= 0:
+            pre = prompt[max(0, start - 25):start]
+            if re.search(r"(?i)\b(?:tax|tin|ein|vat|pan|irs)\b", pre) and not re.search(r"(?i)\bRFC\s+$", pre):
+                return True
+        return False
+    return True
+
+
+def validate_organization(
+    text: str,
+    source: str = "",
+    org_lookup: Optional[Dict[str, str]] = None,
+) -> bool:
+    """
+    Reject non-organization technical artifacts commonly mis-tagged by small NER models:
+    number+unit measurements (e.g. '303ms'), single lowercase words without org verification,
+    leading imperative task verbs, technical architecture phrases, and standard protocols/formats.
+    """
+    clean = _canon_ascii(text.strip())
+    if not clean:
+        return False
+    low = clean.lower()
+    if org_lookup and low in org_lookup:
+        return True
+    if has_corporate_suffix(clean):
+        return True
+    if re.match(r"^\d+(?:\.\d+)?\s*(?:ms|us|ns|s|sec|min|hr|hrs|kb|mb|gb|tb|pb|b|hz|khz|mhz|ghz|fps|px|dpi|bps|kbps|mbps|gbps|%)$", low):
+        return False
+    words = [w.strip(".,;:'\"()") for w in clean.split() if w.strip(".,;:'\"()")]
+    if not words:
+        return False
+    if source != "regex" and len(words) == 1 and clean.islower():
+        return False
+    if words[0].lower() in IMPERATIVE_ORG_STARTERS:
+        return False
+    if source != "regex" and words[-1].lower() in {
+        "guardrail", "guardrails", "cluster", "clusters", "ledger", "ledgers",
+        "pipeline", "pipelines", "rollout", "rollouts", "container", "containers",
+        "endpoint", "endpoints", "gateway", "gateways", "header", "headers",
+        "workload", "workloads", "schema", "schemas", "canary",
+    }:
+        return False
+    if low in STANDARD_TECH_TERMS_NOT_ORG:
+        return False
+    return True
+
+
+def validate_address(text: str, source: str = "") -> bool:
+    """Reject ML non-postal infrastructure/facility labels (e.g. 'terminal 4', 'room 12', 'block 1')."""
+    clean = text.strip()
+    if not clean:
+        return False
+    if source != "regex" and re.fullmatch(
+        r"(?i)(?:terminal|room|block|port|floor|cell|line|tier|node|pod|step|stage|phase|gate|bay|aisle)\s+\d+[A-Za-z]?",
+        clean,
+    ):
         return False
     return True
 
@@ -442,8 +669,14 @@ def validate_api_key(text: str) -> bool:
 # ============================================================
 
 def validate_ip_address(text: str) -> bool:
-    """IP address must contain '.' (IPv4) or ':' (IPv6)."""
-    return "." in text or ":" in text
+    """Validate strict IPv4 (4 octets) or IPv6 syntax (optional CIDR suffix)."""
+    clean = text.strip()
+    base = clean.split("/", 1)[0].strip() if "/" in clean else clean
+    try:
+        ipaddress.ip_address(base)
+        return True
+    except ValueError:
+        return False
 
 
 # ============================================================
@@ -465,7 +698,7 @@ def validate_structured_id(
     clean = text.strip()
     clean_norm = clean.lower()
 
-    if clean_norm in config.COMMON_EXCLUDED_TOKENS:
+    if clean_norm in config.COMMON_EXCLUDED_TOKENS or clean_norm in STANDARD_TECH_TERMS_NOT_ORG:
         return False
 
     # Structured IDs / usernames cannot contain spaces
@@ -511,6 +744,42 @@ def validate_structured_id(
     return True
 
 
+def validate_username(
+    text: str,
+    prompt: Optional[str] = None,
+    start: Optional[int] = None,
+) -> bool:
+    """
+    Validate USERNAME candidates:
+    - No spaces, not excluded/tech term, not generic role words.
+    - Accepts alphanumeric handles with digits, '@handle', 'first.last'/'user_name' formats,
+      or letter-only handles when preceded by an explicit username/handle context cue.
+    """
+    clean = text.strip()
+    clean_norm = clean.lower()
+
+    if not clean or " " in clean or len(clean) < 3:
+        return False
+    if clean_norm in config.COMMON_EXCLUDED_TOKENS or clean_norm in STANDARD_TECH_TERMS_NOT_ORG:
+        return False
+    if re.search(
+        r"(?i)\b(?:support|service|center|team|help|care|portal|desk|agent|group|staff|admin|root|system)\b",
+        clean,
+    ):
+        return False
+    if any(c.isdigit() for c in clean):
+        return True
+    if clean.startswith("@") and len(clean) >= 4:
+        return True
+    if re.fullmatch(r"[A-Za-z][A-Za-z0-9]*(?:[._-][A-Za-z0-9]+)+", clean):
+        return True
+    if prompt is not None and start is not None:
+        w_before = prompt[max(0, start - 35):start]
+        if re.search(r"(?i)\b(?:username|user\s*handle|handle|login\s*name|screen\s*name|alias)\s*(?:is|as|[:\-#=])?\s*$", w_before):
+            return True
+    return False
+
+
 # ============================================================
 # PHONE VALIDATORS
 # ============================================================
@@ -533,18 +802,24 @@ def validate_phone(text: str, prompt: Optional[str] = None, start: int = 0) -> b
         if not text.startswith("+") and not any(c in text for c in " -()."):
             return False
 
-    # Mathematical / Abstract Number Exclusion for continuous unformatted numbers:
-    # E.g. "find the sum of digits of a number 9845124523" vs "call me at 9845124523"
+    # Mathematical / Technical Numeric Exclusion for continuous unformatted numbers:
+    # Reject Unix timestamps, byte/row counts, or arithmetic operands lacking phone cues.
     if prompt and text.strip().isdigit():
-        has_math_cue = bool(MATH_CUE_PATTERN.search(prompt)) or bool(re.search(
-            r"(?i)\b(?:number|integer|value|input|digits)\s*[:=]?\s*$",
-            prompt[max(0, start - 60):start]
-        ))
+        pre_win = prompt[max(0, start - 60):start]
+        win = prompt[max(0, start - 60):min(len(prompt), start + len(text) + 40)]
+        has_math_or_tech_cue = (
+            bool(MATH_CUE_PATTERN.search(prompt))
+            or bool(re.search(r"(?i)\b(?:number|integer|value|input|digits)\s*[:=]?\s*$", pre_win))
+            or bool(re.search(
+                r"(?i)\b(?:timestamp|epoch|unix|rows?|records?|bytes?|offset|compaction|marker|checksum|crc|pixel|canvas|width|height)\b",
+                win,
+            ))
+        )
         has_phone_cue = bool(re.search(
             r"(?i)\b(?:call|phone|mobile|mob|cell|contact|reach|tel|telephone|sms|text|whatsapp|ping|fax)\b",
             prompt
         ))
-        if has_math_cue and not has_phone_cue:
+        if has_math_or_tech_cue and not has_phone_cue:
             return False
 
     return True
@@ -556,12 +831,12 @@ def validate_phone(text: str, prompt: Optional[str] = None, start: int = 0) -> b
 # ============================================================
 
 def validate_location(text: str) -> bool:
-    """Location must not be a pure number, demonym, or common excluded token."""
+    """Location must not be a pure number, software version, tech acronym, or demonym."""
     clean = text.strip()
-    if clean.isdigit():
+    if clean.isdigit() or re.match(r"^\d+(?:\.\d+)+$", clean):
         return False
     clean_norm = clean.lower()
-    if clean_norm in DEMONYMS:
+    if clean_norm in DEMONYMS or clean_norm in NON_GEOGRAPHIC_TECH_ACRONYMS:
         return False
     if is_excluded_token(clean):
         return False
@@ -574,7 +849,7 @@ def validate_location(text: str) -> bool:
 
 def is_excluded_token(text: str) -> bool:
     """Check if entity text matches a common excluded token."""
-    clean_norm = text.strip().lower()
+    clean_norm = _canon_ascii(text.strip()).lower()
     if clean_norm in config.COMMON_EXCLUDED_TOKENS:
         return True
     if clean_norm.startswith("the ") and clean_norm[4:].strip() in config.COMMON_EXCLUDED_TOKENS:

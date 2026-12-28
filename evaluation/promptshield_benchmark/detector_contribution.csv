@@ -52,8 +52,8 @@ test_028,ghp_abc123DefGhi456JklMno789PqrStu000Vwx,API_KEY,regex,regex_github_pat
 test_029,Lakshmi Nair,PERSON,presidio,presidio_person,0.85,True
 test_029,Chennai,LOCATION,gliner2,gliner2_city,0.9999,True
 test_030,"221B Baker Street, London",ADDRESS,gliner2,gliner2_address,0.7126,True
-test_031,EMP-7712,CUSTOMER_ID,gliner2,gliner2_account_id,0.9558,True
-test_032,22/11/1990,DATE,gliner2,gliner2_date_of_birth,1.0,True
+test_031,EMP-7712,USER_ID,gliner2,gliner2_account_id,0.9558,False
+test_032,22/11/1990,DOB,gliner2,gliner2_date_of_birth,1.0,False
 test_033,billing@acme.io,EMAIL,regex,regex_email,1.0,True
 test_033,accounts@acme.io,EMAIL,regex,regex_email,1.0,True
 test_034,Maria Fernandes,PERSON,presidio,presidio_person,0.85,True
@@ -89,7 +89,7 @@ test_053,CUST-10001,CUSTOMER_ID,regex,regex_customer_id,0.95,True
 test_053,123456789012,BANK_ACCOUNT,regex,regex_account_number,0.95,True
 test_054,"December 31, 2024",DATE,regex,regex_date_month_dd_yyyy,0.9187,True
 test_055,"742 Evergreen Terrace, Springfield",ADDRESS,gliner2,gliner2_address,0.6849,True
-test_056,EMP-5501,CUSTOMER_ID,gliner2,gliner2_account_id,0.9688,True
+test_056,EMP-5501,USER_ID,gliner2,gliner2_account_id,0.9688,False
 test_056,David Miller,PERSON,presidio,presidio_person,0.85,True
 test_056,Cognizant,ORGANIZATION,spacy,spacy_org,0.85,True
 test_056,Hyderabad,LOCATION,gliner2,gliner2_city,0.9115,True
@@ -128,7 +128,7 @@ test_073,Noida,LOCATION,gliner2,gliner2_city,0.9998,True
 test_073,ORD-12309,ORDER_ID,regex,regex_order_id,0.95,True
 test_074,xyz_super_secret_key_12345abc,API_KEY,regex,regex_generic_key_assignment,0.95,True
 test_076,Suresh Babu,PERSON,presidio,presidio_person,0.85,True
-test_076,12 January 1978,DATE,gliner2,gliner2_date_of_birth,1.0,True
+test_076,12 January 1978,DOB,gliner2,gliner2_date_of_birth,1.0,False
 test_077,198.51.100.42,IP_ADDRESS,regex,regex_ipv4,0.97,True
 test_078,Rohan Sharma,PERSON,presidio,presidio_person,0.85,True
 test_078,Deepika Nair,PERSON,presidio,presidio_person,0.85,True
@@ -169,7 +169,7 @@ test_099,Amazon,ORGANIZATION,spacy,spacy_org,0.9,True
 test_099,Google,ORGANIZATION,spacy,spacy_org,0.9,True
 test_099,Microsoft,ORGANIZATION,spacy,spacy_org,0.9,True
 test_100,Ritika Verma,PERSON,gliner2,gliner2_person,0.8142,True
-test_100,05/09/1985,DATE,gliner2,gliner2_date_of_birth,1.0,True
+test_100,05/09/1985,DOB,gliner2,gliner2_date_of_birth,1.0,False
 test_100,ritika.verma@rediffmail.com,EMAIL,regex,regex_email,1.0,True
 test_100,+91 8877665544,PHONE,regex,regex_phone_international,1.0,True
 test_102,Sarah Johnson,PERSON,presidio,presidio_person,0.85,True
@@ -194,10 +194,10 @@ test_106,Frankfurt,LOCATION,gliner2,gliner2_city,0.9985,True
 test_107,Google,ORGANIZATION,spacy,spacy_org,0.9,True
 test_107,AIzaSyExampleSiemensMapsKey1234567890a,API_KEY,regex,regex_google_api_key,0.9955,True
 test_107,Siemens,ORGANIZATION,spacy,spacy_org,0.85,True
-test_108,eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozG42iP_k8xT,ACCESS_TOKEN,regex,regex_jwt_token,0.97,True
-test_109,ghp_9876543210abcdefghijklmnopqrstuvwx,ACCESS_TOKEN,gliner2,gliner2_access_token,0.9952,True
+test_108,eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozG42iP_k8xT,ACCESS_TOKEN,regex,regex_jwt_token,0.97,False
+test_109,ghp_9876543210abcdefghijklmnopqrstuvwx,ACCESS_TOKEN,gliner2,gliner2_access_token,0.9952,False
 test_109,Marcus Vance,PERSON,presidio,presidio_person,0.85,True
-test_110,postgresql://dbadmin:P@ssw0rd2024!@10.0.12.44:5432/finance,PASSWORD,regex,regex_connection_string,1.0,True
+test_110,postgresql://dbadmin:P@ssw0rd2024!@10.0.12.44:5432/finance,CONNECTION_STRING,regex,regex_connection_string,1.0,False
 test_111,Sapphire#9834@Secure,PASSWORD,regex,regex_password_natural_lang,0.92,True
 test_111,192.168.100.25,IP_ADDRESS,regex,regex_ipv4,1.0,True
 test_112,9482,PASSWORD,regex,regex_pin_natural_lang,0.92,True
@@ -214,12 +214,14 @@ test_116,4532015112830366,CREDIT_CARD,regex,luhn_credit_card,1.0,True
 test_116,ORD-88210,ORDER_ID,regex,regex_order_id,0.95,True
 test_117,Mastercard,ORGANIZATION,spacy,spacy_org,0.9,True
 test_117,5425233430109903,CREDIT_CARD,regex,luhn_credit_card,1.0,True
+test_117,annual,DATE,presidio,presidio_date_time,0.85,False
 test_117,ORD-44910,ORDER_ID,regex,regex_order_id,0.95,True
 test_118,American Express,ORGANIZATION,spacy,spacy_org,0.9,True
 test_118,378282246310005,CREDIT_CARD,regex,luhn_credit_card,1.0,True
 test_118,ORD-11029,ORDER_ID,regex,regex_order_id,0.95,True
 test_119,112233445566,BANK_ACCOUNT,regex,regex_account_number,0.9987,True
 test_119,Elena Rostova,PERSON,presidio,presidio_person,0.85,True
+test_120,Beneficiary IBAN,PERSON,presidio,presidio_person,0.85,False
 test_120,GB29NWBK60161331926819,BANK_ACCOUNT,regex,regex_iban,1.0,True
 test_120,NatWest Markets,ORGANIZATION,spacy,spacy_org,0.85,True
 test_121,TKT-44912,TICKET_ID,regex,regex_ticket_id,0.95,True
@@ -263,6 +265,7 @@ test_133,Maria Santos,PERSON,presidio,presidio_person,0.85,True
 test_133,+55 11 98765-4321,PHONE,regex,regex_phone_international,1.0,True
 test_134,Li Wei,PERSON,presidio,presidio_person,0.85,True
 test_134,28 August 2024,DATE,regex,regex_date_dd_month_yyyy,0.9,True
+test_135,Notify,ORGANIZATION,spacy,spacy_org,0.85,False
 test_135,Tariq Mahmood,PERSON,presidio,presidio_person,0.85,True
 test_135,tariq.m@dubaicorp.ae,EMAIL,regex,regex_email,1.0,True
 test_135,Abu Dhabi,LOCATION,gliner2,gliner2_city,0.9997,True
@@ -336,6 +339,9 @@ test_157,Sam Altman,PERSON,presidio,presidio_person,0.85,True
 test_157,OpenAI,ORGANIZATION,spacy,spacy_org,0.9,True
 test_158,Linus Torvalds,PERSON,gliner2,gliner2_person,0.5806,True
 test_158,Helsinki,LOCATION,gliner2,gliner2_city,1.0,True
+test_160,brown fox,PERSON,gliner2,gliner2_full_name,0.7432,False
+test_160,dog,PERSON,gliner2,gliner2_last_name,0.6319,False
+test_163,Pythagorean,PERSON,presidio,presidio_nrp,0.85,False
 test_174,TKT-50174,TICKET_ID,regex,regex_ticket_id,0.95,True
 test_174,p.sundaram@chennaitech.co.in,EMAIL,regex,regex_email,1.0,True
 test_174,Priya Sundaram,PERSON,presidio,presidio_person,0.85,True
@@ -382,7 +388,7 @@ test_190,Johan Lindqvist,PERSON,presidio,presidio_person,0.85,True
 test_190,Stockholm,LOCATION,gliner2,gliner2_city,1.0,True
 test_191,900000002483,BANK_ACCOUNT,regex,regex_account_number,0.9957,True
 test_191,Mei-Ling Chen,PERSON,presidio,presidio_person,0.85,True
-test_191,TSMC,ORGANIZATION,spacy,spacy_org,0.9,True
+test_191,TSMC,ORGANIZATION,spacy,spacy_org,0.85,True
 test_194,Priya Sundaram,PERSON,presidio,presidio_person,0.85,True
 test_194,Infosys,ORGANIZATION,spacy,spacy_org,0.85,True
 test_194,p.sundaram@chennaitech.co.in,EMAIL,regex,regex_email,1.0,True
@@ -482,7 +488,7 @@ test_230,Johan Lindqvist,PERSON,presidio,presidio_person,0.85,True
 test_230,Stockholm,LOCATION,gliner2,gliner2_city,1.0,True
 test_231,900000003003,BANK_ACCOUNT,regex,regex_account_number,0.9978,True
 test_231,Mei-Ling Chen,PERSON,gliner2,gliner2_person,0.6637,True
-test_231,TSMC,ORGANIZATION,spacy,spacy_org,0.9,True
+test_231,TSMC,ORGANIZATION,spacy,spacy_org,0.85,True
 test_234,Priya Sundaram,PERSON,presidio,presidio_person,0.85,True
 test_234,Infosys,ORGANIZATION,spacy,spacy_org,0.85,True
 test_234,p.sundaram@chennaitech.co.in,EMAIL,regex,regex_email,1.0,True
@@ -550,6 +556,7 @@ test_259,+61 3 9876 5432,PHONE,gliner2,gliner2_phone_number,1.0,True
 test_260,TICKET-66201,TICKET_ID,regex,regex_ticket_id,0.95,True
 test_260,Fiona Gallagher,PERSON,presidio,presidio_person,0.85,True
 test_260,"June 30, 2024",DATE,regex,regex_date_month_dd_yyyy,0.9295,True
+test_261,Inquire,LOCATION,presidio,presidio_location,0.85,False
 test_261,CID-44918,CUSTOMER_ID,regex,regex_customer_id,0.95,True
 test_261,ORD-662914,ORDER_ID,regex,regex_order_id,0.95,True
 test_262,Kenji Takahashi,PERSON,presidio,presidio_person,0.85,True
@@ -557,10 +564,11 @@ test_262,kenji.takahashi@osaka-net.jp,EMAIL,regex,regex_email,1.0,True
 test_262,Osaka,LOCATION,gliner2,gliner2_city,1.0,True
 test_263,ORDER-99104,ORDER_ID,regex,regex_order_id,0.95,True
 test_263,olivia.martinez@sbcglobal.net,EMAIL,regex,regex_email,1.0,True
+test_264,Courier,ORGANIZATION,spacy,spacy_org,0.85,False
 test_264,Zainab Al-Fassi,PERSON,presidio,presidio_person,0.85,True
 test_264,"74 Corniche Road, Abu Dhabi, 24395",ADDRESS,regex,regex_address_with_postal_code,0.96,True
 test_265,TICKET-10492,TICKET_ID,regex,regex_ticket_id,0.95,True
-test_265,USER-5582,CUSTOMER_ID,regex,regex_user_id,0.95,True
+test_265,USER-5582,USER_ID,regex,regex_user_id,0.95,False
 test_266,Lucas Silva,PERSON,presidio,presidio_person,0.85,True
 test_266,+55 11 98765-4321,PHONE,regex,regex_phone_international,1.0,True
 test_267,ORD-332910,ORDER_ID,regex,regex_order_id,0.95,True
@@ -608,7 +616,7 @@ test_286,Deepak Chopra,PERSON,presidio,presidio_person,0.85,True
 test_286,987654321098,BANK_ACCOUNT,regex,regex_account_number,0.9972,True
 test_286,HDFC Bank,ORGANIZATION,spacy,spacy_org,0.85,True
 test_287,ES91 2100 0418 4502 0005 1332,BANK_ACCOUNT,regex,regex_iban,1.0,True
-test_287,Santander,ORGANIZATION,gliner2,gliner2_city,0.9433,True
+test_287,Santander,LOCATION,gliner2,gliner2_city,0.9433,False
 test_288,4000 1234 5678 9010,CREDIT_CARD,gliner2,gliner2_card_number,0.9995,True
 test_288,billing@enterprise-saas.com,EMAIL,regex,regex_email,1.0,True
 test_289,Nigel Hawthorne,PERSON,presidio,presidio_person,0.85,True
@@ -616,7 +624,6 @@ test_289,654321098765,BANK_ACCOUNT,regex,regex_account_number,0.9908,True
 test_290,American Express,ORGANIZATION,spacy,spacy_org,0.9,True
 test_290,3782 822468 00005,CREDIT_CARD,regex,luhn_credit_card,1.0,True
 test_291,IT60 X054 2811 1010 0000 0123 456,BANK_ACCOUNT,regex,regex_iban,1.0,True
-test_291,Eni,ORGANIZATION,spacy,spacy_org,0.9,True
 test_292,5105 1051 0510 5100,CREDIT_CARD,regex,luhn_credit_card,1.0,True
 test_292,Svetlana Kuznetsova,PERSON,presidio,presidio_person,0.85,True
 test_293,112233445566,BANK_ACCOUNT,regex,regex_account_number,0.9764,True
@@ -628,7 +635,9 @@ test_295,Visa,ORGANIZATION,spacy,spacy_org,0.9,True
 test_296,998877665544,BANK_ACCOUNT,regex,regex_account_number,0.9974,True
 test_297,CH93 0076 2011 6238 5295 7,BANK_ACCOUNT,regex,regex_iban,1.0,True
 test_297,Christian Meier,PERSON,presidio,presidio_person,0.85,True
+test_298,Discover,LOCATION,presidio,presidio_location,0.85,False
 test_298,6011 0009 9013 9424,CREDIT_CARD,regex,luhn_credit_card,1.0,True
+test_298,annual,DATE,presidio,presidio_date_time,0.85,False
 test_299,334455667788,BANK_ACCOUNT,regex,regex_account_number,0.9995,True
 test_299,Hiroshi Sato,PERSON,presidio,presidio_person,0.85,True
 test_299,"September 15, 2024",DATE,regex,regex_date_month_dd_yyyy,0.9997,True
@@ -645,7 +654,7 @@ test_305,4485 1234 5678 9012,CREDIT_CARD,gliner2,gliner2_card_number,0.998,True
 test_305,Gabriel Vasquez,PERSON,presidio,presidio_person,0.85,True
 test_306,Kubernetes,ORGANIZATION,spacy,spacy_org,0.85,True
 test_306,192.168.10.45,IP_ADDRESS,regex,regex_ipv4,1.0,True
-test_306,eyJhbGciOiJIUzI1NiJ9.eyJpZCI6MTIzfQ.k7J9X2a,API_KEY,regex,regex_bearer_token,0.93,True
+test_306,eyJhbGciOiJIUzI1NiJ9.eyJpZCI6MTIzfQ.k7J9X2a,API_KEY,regex,regex_bearer_token,0.93,False
 test_307,Redis,ORGANIZATION,presidio,presidio_person,0.9,True
 test_307,10.0.4.15,IP_ADDRESS,regex,regex_ipv4,1.0,True
 test_307,Red!sStr0ngP@ss2024,PASSWORD,regex,regex_password_space_separated,0.92,True
@@ -659,7 +668,7 @@ test_310,alex.turner@cloud-dev.org,EMAIL,regex,regex_email,1.0,True
 test_311,OpenAI,ORGANIZATION,spacy,spacy_org,0.9,True
 test_311,sk-proj-99887766554433221100aabbccddeeffgg,API_KEY,regex,regex_openai_api_key,0.998,True
 test_312,198.51.100.88,IP_ADDRESS,regex,regex_ipv4,1.0,True
-test_312,IpSec#Secr3t!2024,API_KEY,gliner2,gliner2_secret,0.7902,True
+test_312,IpSec#Secr3t!2024,API_KEY,gliner2,gliner2_secret,0.7902,False
 test_313,Derrick Vance,PERSON,presidio,presidio_person,0.85,True
 test_313,Adm!nP@ss#9920,PASSWORD,regex,regex_password_natural_lang,0.9863,True
 test_313,172.16.8.22,IP_ADDRESS,regex,regex_ipv4,1.0,True
@@ -671,11 +680,11 @@ test_316,AIzaSyExampleUberMapsKey1234567890abcde,API_KEY,regex,regex_google_api_
 test_316,Uber,ORGANIZATION,spacy,spacy_org,0.9,True
 test_317,10.200.1.18,IP_ADDRESS,regex,regex_ipv4,1.0,True
 test_317,MySql_Root$ecure2024,PASSWORD,regex,regex_password_space_separated,0.973,True
-test_318,eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.xyz987token,API_KEY,regex,regex_bearer_token,0.93,True
+test_318,eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.xyz987token,API_KEY,regex,regex_bearer_token,0.93,False
 test_319,198.51.100.210,IP_ADDRESS,regex,regex_ipv4,1.0,True
 test_319,Shenzhen,LOCATION,gliner2,gliner2_city,0.9959,True
 test_320,Lars Sorensen,PERSON,presidio,presidio_person,0.85,True
-test_320,Datadog,ORGANIZATION,spacy,spacy_org,0.9,True
+test_320,Datadog,ORGANIZATION,spacy,spacy_org,0.85,True
 test_320,dd_api_key_8899aabbccddeeff00112233,API_KEY,gliner2,gliner2_api_key,0.9995,True
 test_321,10.50.100.2,IP_ADDRESS,regex,regex_ipv4,1.0,True
 test_321,B@st!onTemp2024,PASSWORD,regex,regex_password_space_separated,0.9964,True
@@ -688,7 +697,7 @@ test_324,8.8.8.8,IP_ADDRESS,regex,regex_ipv4,0.9999,True
 test_324,Singapore,LOCATION,presidio,presidio_location,0.9,True
 test_325,new_hire@enterprise-corp.com,EMAIL,regex,regex_email,1.0,True
 test_325,WelcomeToCorp2024!,PASSWORD,regex,regex_password_space_separated,0.9988,True
-test_326,eyJhbGciOiJIUzI1NiJ9.dockerRegistryToken2024,API_KEY,regex,regex_bearer_token,0.93,True
+test_326,eyJhbGciOiJIUzI1NiJ9.dockerRegistryToken2024,API_KEY,regex,regex_bearer_token,0.93,False
 test_326,"November 10, 2024",DATE,regex,regex_date_month_dd_yyyy,0.9962,True
 test_327,203.0.113.84,IP_ADDRESS,regex,regex_ipv4,1.0,True
 test_328,Stripe,ORGANIZATION,spacy,spacy_org,0.9,True
@@ -704,7 +713,7 @@ test_332,Anthropic,ORGANIZATION,spacy,spacy_org,0.9,True
 test_332,sk-ant-api03-99887766554433221100aabbccdd-xyz,API_KEY,regex,regex_openai_api_key,0.99,True
 test_333,Gemma Davies,PERSON,gliner2,gliner2_person,0.7546,True
 test_333,172.16.254.1,IP_ADDRESS,regex,regex_ipv4,1.0,True
-test_334,eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.sessionExpiredVal,API_KEY,regex,regex_bearer_token,0.93,True
+test_334,eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.sessionExpiredVal,API_KEY,regex,regex_bearer_token,0.93,False
 test_335,B@ckupEncr!pt#2024,PASSWORD,regex,regex_password_space_separated,0.9941,True
 test_336,Mei-Ling Zhou,PERSON,presidio,presidio_person,0.85,True
 test_336,Tsinghua University,ORGANIZATION,spacy,spacy_org,0.85,True
@@ -719,7 +728,7 @@ test_339,Ericsson,ORGANIZATION,presidio,presidio_location,0.9,True
 test_339,Stockholm,LOCATION,gliner2,gliner2_city,0.9999,True
 test_340,samir.kassir@beirut-dev.org,EMAIL,regex,regex_email,1.0,True
 test_341,Patricia O'Connor,PERSON,presidio,presidio_person,0.85,True
-test_341,EMP-99210,CUSTOMER_ID,gliner2,gliner2_account_id,0.939,True
+test_341,EMP-99210,USER_ID,gliner2,gliner2_account_id,0.939,False
 test_342,Karthik Sundaram,PERSON,presidio,presidio_person,0.85,True
 test_342,+91 94440 12345,PHONE,regex,regex_phone_international,1.0,True
 test_343,Eleanor Vance,PERSON,presidio,presidio_person,0.85,True
@@ -743,7 +752,7 @@ test_352,Stefan Horvat,PERSON,presidio,presidio_person,0.85,True
 test_352,University of Zagreb,ORGANIZATION,spacy,spacy_org,0.85,True
 test_352,Zagreb,LOCATION,gliner2,gliner2_city,0.9999,True
 test_353,monica.geller@manhattan-legal.com,EMAIL,regex,regex_email,1.0,True
-test_353,EMP-44819,CUSTOMER_ID,gliner2,gliner2_sensitive_account_id,0.9631,True
+test_353,EMP-44819,USER_ID,gliner2,gliner2_sensitive_account_id,0.9631,False
 test_354,Goran Ivanisevic,PERSON,presidio,presidio_person,0.85,True
 test_354,Oracle,ORGANIZATION,spacy,spacy_org,0.85,True
 test_355,Helena Berg,PERSON,presidio,presidio_person,0.85,True
@@ -765,7 +774,7 @@ test_362,Margaret Higgins,PERSON,presidio,presidio_person,0.85,True
 test_362,Dr. Thorne,PERSON,gliner2,gliner2_person,0.8715,True
 test_363,Walter Bishop,PERSON,presidio,presidio_person,0.85,True
 test_363,"450 Massachusetts Ave, Cambridge, MA 02139",ADDRESS,regex,regex_address_with_postal_code,0.96,True
-test_364,SUBJ-4410,CUSTOMER_ID,gliner2,gliner2_sensitive_account_id,0.8634,True
+test_364,SUBJ-4410,USER_ID,gliner2,gliner2_sensitive_account_id,0.8634,False
 test_364,Aris Thorne,PERSON,presidio,presidio_person,0.85,True
 test_365,Mikhail Voronin,PERSON,presidio,presidio_person,0.85,True
 test_365,+7 495 123-45-67,PHONE,regex,regex_phone_international,1.0,True
@@ -777,7 +786,7 @@ test_367,"February 14, 2025",DATE,regex,regex_date_month_dd_yyyy,0.9,True
 test_368,george.costanza@queens-med.org,EMAIL,regex,regex_email,1.0,True
 test_369,Zahra Hosseini,PERSON,presidio,presidio_person,0.85,True
 test_369,Tehran,LOCATION,gliner2,gliner2_city,0.9997,True
-test_370,MED-33019,CUSTOMER_ID,gliner2,gliner2_sensitive_account_id,0.7594,True
+test_370,MED-33019,USER_ID,gliner2,gliner2_sensitive_account_id,0.7594,False
 test_370,Fiona Gallagher,PERSON,presidio,presidio_person,0.85,True
 test_371,Donald Cragen,PERSON,presidio,presidio_person,0.85,True
 test_371,Mayo Clinic,ORGANIZATION,spacy,spacy_org,0.85,True
@@ -787,20 +796,22 @@ test_373,Sunil Narang,PERSON,presidio,presidio_person,0.85,True
 test_374,eleanor.vance@boston-health.net,EMAIL,regex,regex_email,1.0,True
 test_375,Leticia Ortiz,PERSON,presidio,presidio_person,0.85,True
 test_375,"March 20, 2025",DATE,regex,regex_date_month_dd_yyyy,0.9254,True
-test_376,POL-992014,CUSTOMER_ID,gliner2,gliner2_account_id,0.5545,True
+test_376,POL-992014,USER_ID,gliner2,gliner2_account_id,0.5545,False
 test_376,Aetna,ORGANIZATION,spacy,spacy_org,0.85,True
 test_377,Jean-Luc Picard,PERSON,presidio,presidio_person,0.85,True
 test_377,Lyon,LOCATION,gliner2,gliner2_city,0.9991,True
+test_378,Diagnostic,PERSON,presidio,presidio_nrp,0.85,False
 test_378,Hanna Marin,PERSON,gliner2,gliner2_person,0.6214,True
 test_378,MRN-109283,MEDICAL_RECORD,regex,regex_mrn_prefix,0.98,True
+test_379,Notify,ORGANIZATION,spacy,spacy_org,0.85,False
 test_379,Toby Flenderson,PERSON,gliner2,gliner2_person,0.7179,True
 test_379,+1-570-555-0144,PHONE,regex,regex_phone_international,1.0,True
-test_380,Charité,ORGANIZATION,presidio,presidio_location,0.9,True
+test_380,Charité,LOCATION,presidio,presidio_location,0.85,False
 test_380,Berlin,LOCATION,gliner2,gliner2_city,0.998,True
 test_381,Rashid Al-Hassan,PERSON,presidio,presidio_person,0.85,True
 test_381,"10 Sheikh Zayed Road, Dubai, 11432",ADDRESS,regex,regex_address_with_postal_code,0.96,True
 test_382,Silvia Rossi,PERSON,presidio,presidio_person,0.85,True
-test_383,PAT-55819,CUSTOMER_ID,gliner2,gliner2_sensitive_account_id,0.8546,True
+test_383,PAT-55819,USER_ID,gliner2,gliner2_sensitive_account_id,0.8546,False
 test_383,"April 5, 2025",DATE,regex,regex_date_month_dd_yyyy,0.9,True
 test_384,Dmitri Shostakovich,PERSON,presidio,presidio_person,0.85,True
 test_384,dmitri.shost@genomics-lab.ru,EMAIL,regex,regex_email,1.0,True
@@ -834,13 +845,13 @@ test_398,Arm Holdings,ORGANIZATION,spacy,spacy_org,0.9,True
 test_398,Siddhartha Mukherjee,PERSON,presidio,presidio_person,0.85,True
 test_398,Cambridge,LOCATION,gliner2,gliner2_city,0.9993,True
 test_399,counsel-mna@baker-mckenzie.com,EMAIL,regex,regex_email,1.0,True
+test_400,Notary,LOCATION,presidio,presidio_location,0.85,False
 test_400,Agatha Christie,PERSON,presidio,presidio_person,0.85,True
-test_400,Torquay,LOCATION,gliner2,gliner2_city,0.9993,True
+test_400,Torquay,ORGANIZATION,spacy,spacy_org,0.85,False
 test_400,"July 4, 2025",DATE,regex,regex_date_month_dd_yyyy,0.9623,True
 test_401,ORD-882019,ORDER_ID,regex,regex_order_id,0.95,True
 test_402,Cornelius Fudge,PERSON,gliner2,gliner2_person,0.7711,True
-test_402,Aramco,ORGANIZATION,spacy,spacy_org,0.9,True
-test_403,Skadden,ORGANIZATION,spacy,spacy_org,0.85,True
+test_403,Skadden,PERSON,spacy,spacy_org,0.85,False
 test_403,New York,LOCATION,gliner2,gliner2_city,0.9964,True
 test_404,Ignatius Reilly,PERSON,presidio,presidio_person,0.85,True
 test_404,+1-504-555-0182,PHONE,regex,regex_phone_international,1.0,True
@@ -849,7 +860,7 @@ test_405,"August 20, 2025",DATE,regex,regex_date_month_dd_yyyy,0.9,True
 test_406,Cosette Fauchelevent,PERSON,presidio,presidio_person,0.85,True
 test_406,"16 Rue Saint-Denis, Paris, 75001",ADDRESS,gliner2,fusion_compound_address,0.9999,True
 test_407,Sterling Archer,PERSON,presidio,presidio_person,0.85,True
-test_407,Lockheed Martin,ORGANIZATION,spacy,spacy_org,0.9,True
+test_407,Lockheed,ORGANIZATION,spacy,spacy_org,0.85,False
 test_408,CASE-44019,TICKET_ID,regex,regex_ticket_id,0.95,True
 test_408,Humbert Humbert,PERSON,presidio,presidio_person,0.85,True
 test_409,"September 30, 2025",DATE,regex,regex_date_month_dd_yyyy,0.9954,True
@@ -858,6 +869,7 @@ test_410,Linus Larrabee,PERSON,presidio,presidio_person,0.85,True
 test_410,First American Title,ORGANIZATION,spacy,spacy_org,0.85,True
 test_411,Elon Musk,PERSON,presidio,presidio_person,0.85,True
 test_411,Tesla,ORGANIZATION,spacy,spacy_org,0.9,True
+test_411,annual,DATE,presidio,presidio_date_time,0.85,False
 test_411,Austin,LOCATION,gliner2,gliner2_city,0.9991,True
 test_412,Sundar Pichai,PERSON,gliner2,gliner2_person,0.7595,True
 test_412,Google,ORGANIZATION,spacy,spacy_org,0.9,True
@@ -867,6 +879,7 @@ test_413,Microsoft,ORGANIZATION,spacy,spacy_org,0.9,True
 test_413,Frankfurt,LOCATION,gliner2,gliner2_city,0.9991,True
 test_413,Dublin,LOCATION,gliner2,gliner2_city,0.9998,True
 test_414,Jensen Huang,PERSON,presidio,presidio_person,0.85,True
+test_414,GTC,ORGANIZATION,spacy,spacy_org,0.85,False
 test_414,NVIDIA,ORGANIZATION,spacy,spacy_org,0.9,True
 test_414,San Jose,LOCATION,gliner2,gliner2_city,0.9982,True
 test_415,Sam Altman,PERSON,presidio,presidio_person,0.85,True
@@ -877,16 +890,17 @@ test_416,Apple,ORGANIZATION,spacy,spacy_org,0.9,True
 test_416,Cupertino,LOCATION,gliner2,gliner2_city,0.9996,True
 test_417,Jeff Bezos,PERSON,presidio,presidio_person,0.85,True
 test_417,Amazon,ORGANIZATION,spacy,spacy_org,0.9,True
-test_417,Blue Origin,ORGANIZATION,spacy,spacy_org,0.9,True
+test_417,Blue Origin,ORGANIZATION,spacy,spacy_org,0.85,True
 test_417,Seattle,LOCATION,gliner2,gliner2_city,0.9997,True
 test_418,Mark Zuckerberg,PERSON,presidio,presidio_person,0.85,True
 test_418,Meta,ORGANIZATION,spacy,spacy_org,0.9,True
 test_418,Menlo Park,LOCATION,gliner2,gliner2_city,0.987,True
 test_419,Bill Gates,PERSON,presidio,presidio_person,0.85,True
-test_419,World Health Organization,ORGANIZATION,spacy,spacy_org,0.9,True
+test_419,World Health Organization,ORGANIZATION,spacy,spacy_org,0.85,True
 test_419,Geneva,LOCATION,gliner2,gliner2_city,0.9986,True
 test_420,Warren Buffett,PERSON,presidio,presidio_person,0.85,True
-test_420,Berkshire Hathaway,ORGANIZATION,presidio,presidio_person,0.9,True
+test_420,annual,DATE,presidio,presidio_date_time,0.85,False
+test_420,Berkshire Hathaway,PERSON,presidio,presidio_person,0.85,False
 test_420,Omaha,LOCATION,gliner2,gliner2_city,0.9995,True
 test_421,Claire Dupont,PERSON,presidio,presidio_person,0.85,True
 test_421,c.dupont@executive-office.com,EMAIL,regex,regex_email,1.0,True
@@ -896,18 +910,18 @@ test_422,David Brooks,PERSON,presidio,presidio_person,0.85,True
 test_422,+1-202-555-0176,PHONE,regex,regex_phone_international,1.0,True
 test_423,NVIDIA,ORGANIZATION,spacy,spacy_org,0.9,True
 test_423,Jensen Huang,PERSON,presidio,presidio_person,0.85,True
-test_423,Taiwan Semiconductor Manufacturing Company,ORGANIZATION,spacy,spacy_org,0.9,True
+test_423,Taiwan Semiconductor Manufacturing Company,ORGANIZATION,spacy,spacy_org,0.85,True
 test_423,Hsinchu,LOCATION,gliner2,gliner2_city,0.9995,True
 test_424,United Nations General Assembly,ORGANIZATION,spacy,spacy_org,0.85,True
 test_424,New York,LOCATION,gliner2,gliner2_city,0.9729,True
 test_424,France,LOCATION,gliner2,gliner2_country,0.9996,True
 test_424,Japan,LOCATION,gliner2,gliner2_country,0.9986,True
-test_425,European Central Bank,ORGANIZATION,spacy,spacy_org,0.9,True
+test_425,European Central Bank,ORGANIZATION,spacy,spacy_org,0.85,True
 test_425,Christine Lagarde,PERSON,presidio,presidio_person,0.85,True
 test_425,Frankfurt,LOCATION,gliner2,gliner2_city,0.9996,True
 test_426,Pooja Varma,PERSON,gliner2,gliner2_person,0.9458,True
 test_426,Sam Altman,PERSON,presidio,presidio_person,0.85,True
-test_427,World Bank,ORGANIZATION,spacy,spacy_org,0.9,True
+test_427,World Bank,ORGANIZATION,spacy,spacy_org,0.85,True
 test_427,Ajay Banga,PERSON,presidio,presidio_person,0.85,True
 test_427,India,LOCATION,gliner2,gliner2_country,0.9992,True
 test_428,Apple,ORGANIZATION,spacy,spacy_org,0.9,True
@@ -916,13 +930,13 @@ test_428,Mumbai,LOCATION,gliner2,gliner2_city,0.9979,True
 test_428,New Delhi,LOCATION,gliner2,gliner2_city,0.9987,True
 test_429,SpaceX,ORGANIZATION,presidio,presidio_person,0.9,True
 test_429,Starlink,ORGANIZATION,spacy,spacy_org,0.85,True
-test_429,Cape Canaveral,LOCATION,gliner2,gliner2_city,0.9452,True
+test_429,Cape Canaveral,ORGANIZATION,spacy,spacy_org,0.85,False
 test_429,LIC-99120,TICKET_ID,regex,regex_ticket_id,0.9744,True
 test_430,Amazon Web Services,ORGANIZATION,spacy,spacy_org,0.85,True
 test_430,Zurich,LOCATION,gliner2,gliner2_city,0.9979,True
 test_431,Federal Reserve,ORGANIZATION,spacy,spacy_org,0.85,True
 test_431,Washington DC,LOCATION,gliner2,gliner2_city,0.9869,True
-test_432,International Monetary Fund,ORGANIZATION,spacy,spacy_org,0.9,True
+test_432,International Monetary Fund,ORGANIZATION,spacy,spacy_org,0.85,True
 test_432,Gita Gopinath,PERSON,presidio,presidio_person,0.85,True
 test_432,London,LOCATION,gliner2,gliner2_city,0.9996,True
 test_433,Thierry Henry,PERSON,presidio,presidio_person,0.85,True
@@ -934,7 +948,7 @@ test_435,Bengaluru,LOCATION,gliner2,gliner2_city,0.9989,True
 test_436,Olaf Scholz,PERSON,gliner2,gliner2_person,0.7481,True
 test_436,Munich,LOCATION,gliner2,gliner2_city,0.9998,True
 test_437,Keir Starmer,PERSON,spacy,spacy_person,0.92,True
-test_437,European Union,ORGANIZATION,spacy,spacy_org,0.9,True
+test_437,European Union,ORGANIZATION,spacy,spacy_org,0.85,True
 test_437,Brussels,LOCATION,gliner2,gliner2_city,0.9989,True
 test_438,UNESCO,ORGANIZATION,spacy,spacy_org,0.9,True
 test_438,Italy,LOCATION,gliner2,gliner2_country,0.9992,True
@@ -946,7 +960,6 @@ test_440,Shigeru Ishiba,PERSON,presidio,presidio_person,0.85,True
 test_440,Tokyo,LOCATION,gliner2,gliner2_city,0.9996,True
 test_441,Demis Hassabis,PERSON,gliner2,gliner2_person,0.7599,True
 test_441,London,LOCATION,gliner2,gliner2_city,0.9995,True
-test_442,Lufthansa,ORGANIZATION,spacy,spacy_org,0.9,True
 test_442,Berlin,LOCATION,gliner2,gliner2_city,0.9984,True
 test_442,Vienna,LOCATION,gliner2,gliner2_city,0.9994,True
 test_443,Gautam Adani,PERSON,presidio,presidio_person,0.85,True
@@ -955,11 +968,16 @@ test_444,Stanford University,ORGANIZATION,spacy,spacy_org,0.9,True
 test_444,California,LOCATION,gliner2,gliner2_state_or_region,0.99,True
 test_445,Harvard University,ORGANIZATION,spacy,spacy_org,0.9,True
 test_445,Boston,LOCATION,gliner2,gliner2_city,0.9954,True
+test_446,brown fox,PERSON,gliner2,gliner2_full_name,0.7226,False
+test_446,dog,PERSON,gliner2,gliner2_last_name,0.6932,False
+test_448,Quantum,ORGANIZATION,spacy,spacy_org,0.85,False
+test_457,Mitochondria,LOCATION,presidio,presidio_location,0.85,False
+test_457,adenosine triphosphate,PERSON,gliner2,gliner2_full_name,0.7341,False
+test_461,Michaelis,LOCATION,presidio,presidio_location,0.85,False
 test_481,Rose Henderson,PERSON,presidio,presidio_person,0.85,True
-test_481,Autodesk,ORGANIZATION,spacy,spacy_org,0.9,True
 test_482,Bill Crawford,PERSON,presidio,presidio_person,0.85,True
 test_484,Victor Cruz,PERSON,presidio,presidio_person,0.85,True
-test_485,Waterloo,LOCATION,presidio,presidio_person,0.9,True
+test_485,Waterloo,PERSON,presidio,presidio_person,0.85,False
 test_486,Grace Hopper,PERSON,presidio,presidio_person,0.85,True
 test_486,grace.hopper@navy-tech.mil,EMAIL,regex,regex_email,1.0,True
 test_488,May Zhou,PERSON,presidio,presidio_person,0.85,True
@@ -1025,6 +1043,7 @@ test_545,665544332211,BANK_ACCOUNT,regex,regex_account_number,0.9984,True
 test_546,778899001122,BANK_ACCOUNT,regex,regex_account_number,0.9988,True
 test_547,889900112233,BANK_ACCOUNT,regex,regex_account_number,0.9987,True
 test_548,456789012345,BANK_ACCOUNT,regex,regex_account_number,0.9976,True
+test_549,Parliament,ORGANIZATION,spacy,spacy_org,0.85,False
 test_563,456245627895,NATIONAL_ID,regex,regex_aadhaar_contextual,0.98,True
 test_564,987654321098,NATIONAL_ID,gliner2,gliner2_national_id_number,0.9611,True
 test_565,345678901234,NATIONAL_ID,regex,regex_aadhaar_contextual,0.98,True
@@ -1058,9 +1077,9 @@ test_586,Sydney,LOCATION,gliner2,gliner2_city,0.9792,True
 test_586,02 9876 5432,PHONE,regex,regex_phone_europe_national,1.0,True
 test_587,Paris,LOCATION,gliner2,gliner2_city,0.9877,True
 test_587,01 42 68 55 55,PHONE,regex,regex_phone_europe_national,1.0,True
-test_588,Today,DATE,gliner2,gliner2_date_of_birth,0.6125,True
-test_589,today,DATE,gliner2,gliner2_date_of_birth,0.9503,True
-test_590,Tomorrow,DATE,gliner2,gliner2_date_of_birth,0.5057,True
+test_588,Today,DOB,gliner2,gliner2_date_of_birth,0.6125,False
+test_589,today,DOB,gliner2,gliner2_date_of_birth,0.9503,False
+test_590,Tomorrow,DOB,gliner2,gliner2_date_of_birth,0.5057,False
 test_591,Yesterday,DATE,gliner2,gliner2_sensitive_date,0.9505,True
 test_592,New York,LOCATION,gliner2,gliner2_city,0.9906,True
 test_596,Narendra Modi,PERSON,presidio,presidio_person,0.85,True

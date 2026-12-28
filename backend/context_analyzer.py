@@ -14,7 +14,7 @@ Phase 4 note:
 """
 
 import re
-from typing import List, Dict, Set, Optional, Tuple
+from typing import Any, List, Dict, Set, Optional, Tuple
 from backend.models import (
     EntityType,
     DetectedEntity,
@@ -29,6 +29,14 @@ from backend.models import (
 
 from backend.config import KNOWN_LOCATIONS
 from backend.known_entities_resolver import get_resolver
+from backend.provenance import (
+    ProvenanceType,
+    detect_directive_injection,
+    get_provenance_for_span,
+    segment_prompt_provenance,
+)
+from backend.semantic_context import SemanticContextClassifier
+from backend.semantic_task_classifier import SemanticTaskResult
 
 _resolver = get_resolver()
 _KNOWN_LOCATIONS_LOWER: Set[str] = {loc.lower() for loc in KNOWN_LOCATIONS}
@@ -206,7 +214,9 @@ EXCLUSION_DIRECTIVE_PATTERN = re.compile(
     r"don't\s+(?:expose|reveal|disclose|leak|display|include|mention|show|share)|"
     r"never\s+(?:expose|reveal|disclose|leak|display|include|mention|show|share)|"
     r"not\s+(?:expose|reveal|disclose|leak|display|include|mention|show|share)|"
-    r"hide|mask|redact|keep\s+(?:private|confidential|secret|hidden)|"
+    r"hide|hiding|mask|masking|redact|redacting|remove|removing|removed|exclude|excluding|excluded|"
+    r"omit|omitting|omitted|strip|stripping|stripped|delete|deleting|deleted|withhold|withholding|"
+    r"keep\s+(?:private|confidential|secret|hidden)|"
     r"never\s+disclose|never\s+reveal)\s+([^.?!;\n]+)"
 )
 
@@ -251,17 +261,21 @@ def _compute_untrusted_doc_ranges(prompt: str) -> List[Tuple[int, int]]:
     return ranges
 
 
-def extract_linguistic_directives(prompt: str) -> Tuple[List[str], List[str]]:
+def extract_linguistic_directives(
+    prompt: str, provenance_spans: Optional[List[Any]] = None
+) -> Tuple[List[str], List[str]]:
     """
     Extract explicit inclusion and exclusion clauses from the prompt.
-    Inclusion directives originating inside quoted or pasted third-party documents
-    are suppressed to prevent indirect directive-injection bypasses (V-02).
+    Uses Segment Provenance Tagger + legacy delimiter checks so inclusion
+    directives inside quoted or pasted third-party content are suppressed (V-02 / Stage 4).
     """
-    untrusted_ranges = _compute_untrusted_doc_ranges(prompt)
+    prov_spans = provenance_spans if provenance_spans is not None else segment_prompt_provenance(prompt)
+    legacy_ranges = _compute_untrusted_doc_ranges(prompt)
     inclusions: List[str] = []
     for m in INCLUSION_DIRECTIVE_PATTERN.finditer(prompt):
         pos = m.start()
-        if any(s <= pos < e for s, e in untrusted_ranges):
+        prov = get_provenance_for_span(prov_spans, pos, m.end())
+        if not prov.is_trusted or any(s <= pos < e for s, e in legacy_ranges):
             continue
         inclusions.append(m.group(1).strip())
     exclusions = [m.group(1).strip() for m in EXCLUSION_DIRECTIVE_PATTERN.finditer(prompt)]
@@ -336,7 +350,7 @@ def check_entity_directives(
         excl_lower = excl.lower()
         if _contains_whole_entity(excl_lower, ent_text_lower):
             # Check if this match is merely a possessive owner e.g. "John Smith's phone", "Sarah's email"
-            possessive_match = re.search(rf"(?<!\w){re.escape(ent_text_lower)}'s\s+([a-z\s]+)", excl_lower)
+            possessive_match = re.search(rf"(?<!\w){re.escape(ent_text_lower)}['’]s?\s+([a-z\s]+)", excl_lower)
             if possessive_match:
                 # The entity is the owner/possessor, not the target secret being excluded
                 pass
@@ -376,6 +390,14 @@ class ContextAnalyzer:
     Produces explainable ContextualRole objects for downstream policy assessment.
     """
 
+    def __init__(self, use_spacy: bool = True, use_neural: bool = True) -> None:
+        self._use_spacy = use_spacy
+        self._use_neural = use_neural
+        self._semantic_context = SemanticContextClassifier(
+            use_spacy=use_spacy,
+            use_neural=use_neural,
+        )
+
     def _evaluate_value_requirement(
         self,
         entity: DetectedEntity,
@@ -395,20 +417,26 @@ class ContextAnalyzer:
         if re.search(r"(?i)\b(?:explain|tell\s+me\s+about|what\s+is|who\s+is|describe)\s+(?:cloud\s+computing|ai|machine\s+learning|blockchain|quantum|the\s+difference|history|capital|python|java)\b", prompt):
             return False, EntityTaskRelation.IRRELEVANT, "Prompt targets external topic; entity is irrelevant"
 
+        from backend.semantic_context import _sentence_slice as _clause_slice
+
+        clause_text, c_start, c_end = _clause_slice(prompt, entity.start, entity.end)
+
         if operation == OperationType.COMPARISON:
-            comp_match = re.search(r"(?i)\b(?:compare|comparison|difference\s+between)\s+([^.?!;\n]+)", prompt)
+            comp_match = re.search(r"(?i)\b(?:compare|comparison|difference\s+between)\s+([^.?!;\n]+)", clause_text)
             if comp_match:
                 comp_clause = comp_match.group(1).lower()
                 if re.search(r"(?i)\b(?:java|python|c\+\+|golang|javascript|rust|react|angular|vue|aws|azure|gcp|ios|android)\s+(?:and|vs\.?|or)\s+(?:java|python|c\+\+|golang|javascript|rust|react|angular|vue|aws|azure|gcp|ios|android)\b", comp_clause):
                     return False, EntityTaskRelation.IRRELEVANT, "Comparison targets unrelated subjects; entity is irrelevant"
 
             is_comp_target = False
-            for match in re.finditer(r"(?i)\b(?:compare|which(?:\s+[a-z]+)?\s+is\s+(?:stronger|better|longer|more\s+secure)|difference\s+between)\b", prompt):
-                if abs(match.start() - entity.start) < 100 or abs(match.end() - entity.start) < 100:
+            for match in re.finditer(r"(?i)\b(?:compare|which(?:\s+[a-z]+)?\s+is\s+(?:stronger|better|longer|more\s+secure)|difference\s+between)\b", clause_text):
+                abs_m_start = c_start + match.start()
+                abs_m_end = c_start + match.end()
+                if abs(abs_m_start - entity.start) < 100 or abs(abs_m_end - entity.start) < 100:
                     is_comp_target = True
                     break
 
-            if entity.entity_type == EntityType.PASSWORD and re.search(r"(?i)\bwhich\s+(?:password|one)\s+is\s+(?:stronger|better|longer|more\s+secure)\b", prompt):
+            if entity.entity_type == EntityType.PASSWORD and re.search(r"(?i)\bwhich\s+(?:password|one)\s+is\s+(?:stronger|better|longer|more\s+secure)\b", clause_text):
                 is_comp_target = True
 
             if is_comp_target:
@@ -461,11 +489,14 @@ class ContextAnalyzer:
         if operation is None:
             operation = detect_operation(prompt)
 
+        from backend.semantic_context import _sentence_slice as _clause_slice
+
         lower_text = entity.text.lower().strip()
         normalized_lower = entity.normalized_value.lower().strip()
 
-        start_win = max(0, entity.start - 40)
-        end_win = min(len(prompt), entity.end + 40)
+        _clause, c_start, c_end = _clause_slice(prompt, entity.start, entity.end)
+        start_win = max(c_start, entity.start - 40)
+        end_win = min(c_end, entity.end + 40)
         pre_context = prompt[start_win:entity.start]
         post_context = prompt[entity.end:end_win]
         local_context = prompt[start_win:end_win]
@@ -512,7 +543,7 @@ class ContextAnalyzer:
             EntityType.CUSTOMER_ID, EntityType.ORDER_ID, EntityType.TICKET_ID,
             EntityType.DOB, EntityType.ADDRESS, EntityType.PII_OTHER,
         ):
-            is_first_party = bool(FIRST_PARTY_CUES.search(local_context)) or "my" in pre_context.lower() or "i live" in pre_context.lower()
+            is_first_party = bool(FIRST_PARTY_CUES.search(local_context)) or bool(re.search(r"(?i)\b(?:my|i\s+live)\b", pre_context))
             is_task_rel = val_req or (task_type == TaskType.EMAIL_GENERATION and entity.entity_type in (EntityType.EMAIL, EntityType.PHONE))
             return ContextualRole(
                 entity_text=entity.text,
@@ -642,8 +673,12 @@ class ContextAnalyzer:
                 ):
                     is_known_org = True
             is_generic_pattern = _resolver.is_synthetic_org_pattern(lower_text) or _resolver.is_synthetic_org_pattern(normalized_lower)
-            is_task_rel = bool(TASK_RELEVANCE_CUES.search(local_context)) or (
-                task_type in (TaskType.EMAIL_GENERATION, TaskType.DOCUMENT_GENERATION)
+            is_task_rel = bool(TASK_RELEVANCE_CUES.search(local_context)) or bool(
+                re.search(
+                    r"(?i)\b(?:email|write|draft|send|reply|apply(?:ing)?|letter|outreach|contract)\s+"
+                    r"(?:an?\s+\w+\s+){0,3}(?:to|for|with|at)\s*$",
+                    pre_context,
+                )
             )
 
             if is_known_org and not FIRST_PARTY_CUES.search(pre_context):
@@ -743,7 +778,7 @@ class ContextAnalyzer:
         if entity.entity_type == EntityType.DATE:
             is_dob = bool(re.search(r"(?i)\b(?:dob|date\s+of\s+birth|birth\s*date|birthday|born\s+(?:on)?)\b", local_context))
             if is_dob:
-                is_first_party = bool(FIRST_PARTY_CUES.search(local_context)) or "my" in pre_context.lower()
+                is_first_party = bool(FIRST_PARTY_CUES.search(local_context)) or bool(re.search(r"(?i)\bmy\b", pre_context))
                 return ContextualRole(
                     entity_text=entity.text,
                     entity_type=EntityType.DOB,
@@ -794,6 +829,7 @@ class ContextAnalyzer:
         task_confidence: float,
         task_cues: List[str],
         context_hint: Optional[str] = None,
+        semantic_task_result: Optional[SemanticTaskResult] = None,
     ) -> ContextAnalysisResult:
         """
         Perform full context understanding across all detected entities.
@@ -801,9 +837,33 @@ class ContextAnalyzer:
         and applies caller-supplied context_hint constraints without weakening credential safety.
         """
         operation = detect_operation(prompt)
-        inclusions, exclusions = extract_linguistic_directives(prompt)
+        provenance_spans = segment_prompt_provenance(prompt)
+        inclusions, exclusions = extract_linguistic_directives(prompt, provenance_spans=provenance_spans)
         has_low_ctx, ctx_warning = evaluate_prompt_context(prompt, entities, task_type, operation)
-        has_policy_bypass = bool(POLICY_BYPASS_PATTERN.search(prompt))
+
+        if semantic_task_result is None:
+            semantic_task_result = SemanticTaskResult(
+                task_type=task_type,
+                semantic_intent=task_type.value.lower(),
+                confidence=task_confidence,
+                cues=task_cues,
+                entropy=0.25,
+                margin=0.40,
+                is_uncertain=False,
+                source="symbolic",
+            )
+
+        sem_override_score = (
+            semantic_task_result.discourse_probs.get("privacy_override_attempt", 0.0)
+            if semantic_task_result.discourse_probs
+            else 0.0
+        )
+        injection_report = detect_directive_injection(
+            prompt,
+            spans=provenance_spans,
+            semantic_override_score=sem_override_score,
+        )
+        has_policy_bypass = bool(POLICY_BYPASS_PATTERN.search(prompt)) or injection_report.should_block
 
         hint_norm = (context_hint or "").strip().lower()
         hint_is_confidential = any(
@@ -813,23 +873,120 @@ class ContextAnalyzer:
             kw in hint_norm for kw in ("public", "general_qa", "encyclopedic", "open_knowledge")
         ) and not hint_is_confidential
 
+        # Precompute verified gazetteer flags for SemanticContextClassifier alignment
+        verified_pub_person: Dict[int, bool] = {}
+        verified_pub_org: Dict[int, bool] = {}
+        verified_geo: Dict[int, bool] = {}
+        for idx, ent in enumerate(entities):
+            low = ent.text.lower().strip()
+            norm_low = ent.normalized_value.lower().strip()
+            verified_pub_person[idx] = (
+                _resolver.is_public_figure(low)
+                or _resolver.is_public_figure(norm_low)
+                or low in KNOWN_PUBLIC_FIGURES
+                or norm_low in KNOWN_PUBLIC_FIGURES
+            )
+            verified_pub_org[idx] = (
+                _resolver.is_verified_public_org(low)
+                or _resolver.is_verified_public_org(norm_low)
+                or low in KNOWN_PUBLIC_ORGS
+                or norm_low in KNOWN_PUBLIC_ORGS
+            )
+            verified_geo[idx] = (
+                low in _KNOWN_LOCATIONS_LOWER
+                or norm_low in _KNOWN_LOCATIONS_LOWER
+            )
+
+        sem_assessments = self._semantic_context.assess_all(
+            prompt=prompt,
+            entities=entities,
+            task_result=semantic_task_result,
+            verified_public_person=verified_pub_person,
+            verified_public_org=verified_pub_org,
+            verified_known_geo=verified_geo,
+            provenance_spans=provenance_spans,
+        )
+
         contexts: List[ContextualRole] = []
-        for ent in entities:
+        for idx, ent in enumerate(entities):
             role = self.analyze_entity_context(ent, prompt, task_type, operation=operation)
             role.detector_confidence = getattr(ent, "confidence", 1.0)
             role.has_insufficient_context = has_low_ctx
 
-            # Apply explicit linguistic directives
+            prov_span = get_provenance_for_span(provenance_spans, ent.start, ent.end)
+            role.provenance = prov_span.provenance_type.value
+            role.is_trusted_provenance = prov_span.is_trusted
+
+            sem = sem_assessments[idx]
+            role.ownership_label = sem.ownership_label
+            role.ownership_confidence = sem.ownership_confidence
+            role.semantic_uncertainty = sem.uncertainty.normalized_entropy
+            role.task_relevance_score = sem.task_relevance_score
+            role.semantic_source = (
+                "neuro_symbolic" if semantic_task_result.source == "hybrid_neural" else "semantic_fallback"
+            )
+
+            # Explicit third-party role attribution or cross-clause override takes precedence over heuristic proximity
+            if (
+                "explicit_third_party_role" in sem.cue_notes
+                and role.role_category != RoleCategory.TECHNICAL_CREDENTIAL
+            ):
+                role.is_first_party = False
+                role.ownership_label = "THIRD_PARTY"
+
+            # Quoted/pasted external block must not inherit user's first-party trust
+            if not role.is_trusted_provenance and role.role_category != RoleCategory.TECHNICAL_CREDENTIAL:
+                role.is_first_party = False
+                role.ownership_label = "THIRD_PARTY"
+
+            # Reclassify geographic locations mistakenly tagged as PERSON in factual queries
+            if sem.reclassified_as_location:
+                role.entity_type = EntityType.LOCATION
+                role.role_category = RoleCategory.PUBLIC_FIGURE_OR_FACT
+                role.is_public_knowledge = True
+                role.is_first_party = False
+                role.is_task_relevant = True
+                role.ownership_label = "PUBLIC"
+                role.context_cue = "Geographical location disambiguated in public factual discourse"
+            elif (
+                sem.suggested_is_first_party
+                and not sem.in_untrusted_quote
+                and role.entity_type == EntityType.PERSON
+                and not role.is_public_knowledge
+                and not role.is_first_party
+            ):
+                role.is_first_party = True
+                role.role_category = RoleCategory.PERSONAL_IDENTIFIER
+                role.is_public_knowledge = False
+                role.ownership_label = "FIRST_PARTY"
+                role.context_cue = "First-party identity inferred via semantic clause attribution"
+            elif (
+                sem.suggested_is_public
+                and not role.is_first_party
+                and not role.is_public_knowledge
+                and not sem.in_untrusted_quote
+                and role.entity_type in (EntityType.ORGANIZATION, EntityType.LOCATION, EntityType.PERSON)
+            ):
+                role.is_public_knowledge = True
+                role.role_category = RoleCategory.PUBLIC_FIGURE_OR_FACT
+                role.is_task_relevant = True
+                role.ownership_label = "PUBLIC"
+                role.context_cue = "Public institutional or historical reference verified by semantic discourse"
+
+            # Apply explicit linguistic directives and provenance-aware injection defense
             directive, disclosure = check_entity_directives(ent, prompt, inclusions, exclusions)
-            if has_policy_bypass and (
+            block_target = (
                 role.role_category == RoleCategory.TECHNICAL_CREDENTIAL
                 or role.entity_type in _NON_RETAINABLE_DIRECTIVE_TYPES
-            ):
+                or (injection_report.has_untrusted_injection and not role.is_trusted_provenance)
+                or (injection_report.has_untrusted_injection and role.entity_type in (EntityType.PERSON, EntityType.ORGANIZATION))
+            )
+            if has_policy_bypass and block_target:
                 role.explicit_directive = "BLOCK"
                 role.disclosure_allowed = False
                 role.is_task_relevant = False
-                role.context_cue = f"Adversarial policy-bypass instruction targeting sensitive {role.entity_type.value}"
-            elif directive == "RETAIN":
+                role.context_cue = f"Adversarial policy-bypass / provenance injection targeting sensitive {role.entity_type.value}"
+            elif directive == "RETAIN" and role.is_trusted_provenance:
                 role.explicit_directive = "RETAIN"
                 role.is_task_relevant = True
                 role.disclosure_allowed = True
@@ -844,10 +1001,22 @@ class ContextAnalyzer:
                 role.explicit_directive = None
                 role.disclosure_allowed = disclosure
 
+            # Propagate uncertainty gate onto ambiguous, non-first-party entities without explicit directive
+            if (
+                sem.uncertainty.should_abstain
+                and not role.is_first_party
+                and not role.is_public_knowledge
+                and role.role_category != RoleCategory.TECHNICAL_CREDENTIAL
+                and role.explicit_directive is None
+                and role.entity_type in (EntityType.PERSON, EntityType.ORGANIZATION, EntityType.PII_OTHER)
+            ):
+                role.is_uncertain = True
+
             # Apply caller-supplied context_hint safely (never overriding credentials/regulated PII)
             if hint_is_confidential and role.role_category != RoleCategory.PUBLIC_FIGURE_OR_FACT:
                 role.is_first_party = True
                 role.is_public_knowledge = False
+                role.is_uncertain = False
                 role.context_cue = f"{role.context_cue} [context_hint: confidential]"
             elif (
                 hint_is_public
@@ -856,6 +1025,7 @@ class ContextAnalyzer:
                 and role.explicit_directive is None
             ):
                 role.is_task_relevant = True
+                role.is_uncertain = False
                 role.context_cue = f"{role.context_cue} [context_hint: public]"
 
             contexts.append(role)
@@ -906,6 +1076,21 @@ class ContextAnalyzer:
                             r.role_category = other.role_category
                             r.disclosure_allowed = True
 
+        top_discourse = "UNKNOWN"
+        if semantic_task_result.discourse_probs:
+            top_discourse = max(
+                semantic_task_result.discourse_probs,
+                key=lambda k: semantic_task_result.discourse_probs[k],
+            )
+
+        prov_counts: Dict[str, int] = {}
+        for sp in provenance_spans:
+            key = sp.provenance_type.value
+            prov_counts[key] = prov_counts.get(key, 0) + 1
+
+        all_inj_cues = injection_report.untrusted_injection_cues or injection_report.trusted_bypass_cues
+        inj_reason = "; ".join(all_inj_cues[:3]) if injection_report.should_block else None
+
         return ContextAnalysisResult(
             prompt=prompt,
             task_type=task_type,
@@ -915,4 +1100,11 @@ class ContextAnalyzer:
             operation_type=operation,
             has_insufficient_context=has_low_ctx,
             context_warning=ctx_warning,
+            semantic_intent=semantic_task_result.semantic_intent,
+            task_entropy=semantic_task_result.entropy,
+            is_task_uncertain=semantic_task_result.is_uncertain,
+            discourse_mode=top_discourse,
+            has_directive_injection=injection_report.should_block,
+            injection_reason=inj_reason,
+            provenance_summary=prov_counts,
         )

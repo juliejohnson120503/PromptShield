@@ -1,6 +1,6 @@
 component,available,mean_ms,median_ms,p95_ms,note
-regex,True,0.8024,0.5699,2.2758,"Always available — deterministic patterns, no ML"
-presidio,True,21.5782,14.1567,51.6902,Available if presidio-analyzer installed
-gliner,True,0.0,0.0,0.0,Available if gliner package + model loaded
-spacy,True,380.7482,246.5014,778.8562,Available if en_core_web_sm loaded
-fusion,True,0.557,0.3461,2.0409,Measured on regex-only candidates as proxy for fusion overhead
+regex,True,0.3868,0.2844,0.9719,"Always available — deterministic patterns, no ML"
+presidio,True,11.0399,9.9581,18.9529,Available if presidio-analyzer installed
+gliner,True,343.7676,324.7595,446.5142,Available if gliner2 package + GLiNER2-PII model loaded
+spacy,True,184.6605,172.8679,239.9176,Available if en_core_web_sm loaded
+fusion,True,0.2868,0.2508,0.8338,Measured on regex-only candidates as proxy for fusion overhead

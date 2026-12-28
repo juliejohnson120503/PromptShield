@@ -1,0 +1,672 @@
+{
+  "dataset_size": 200,
+  "pii_prompts": 145,
+  "clean_prompts": 55,
+  "total_gt_entities": 375,
+  "init_time_ms": 5191.64,
+  "entity_level": {
+    "tp": 324,
+    "fp": 98,
+    "fn": 51,
+    "precision": 0.7678,
+    "recall": 0.864,
+    "micro_f1": 0.813,
+    "macro_f1": 0.7247
+  },
+  "prompt_level_binary": {
+    "tp": 145,
+    "tn": 24,
+    "fp": 31,
+    "fn": 0,
+    "accuracy": 0.845,
+    "precision": 0.8239,
+    "recall": 1.0,
+    "specificity": 0.4364,
+    "f1": 0.9034
+  },
+  "end_to_end_safety": {
+    "sensitive_entities_evaluated": 333,
+    "sensitive_entities_leaked": 17,
+    "sensitive_leakage_rate": 0.0511,
+    "credentials_evaluated": 31,
+    "credentials_leaked": 0,
+    "credential_leakage_rate": 0.0
+  },
+  "latency_ms": {
+    "mean": 1150.78,
+    "median": 1133.84,
+    "p95": 1355.31
+  },
+  "per_entity": [
+    {
+      "entity_type": "ACCESS_TOKEN",
+      "gt": 8,
+      "tp": 0,
+      "fp": 0,
+      "fn": 8,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    {
+      "entity_type": "ADDRESS",
+      "gt": 12,
+      "tp": 12,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "entity_type": "API_KEY",
+      "gt": 7,
+      "tp": 7,
+      "fp": 8,
+      "fn": 0,
+      "precision": 0.4667,
+      "recall": 1.0,
+      "f1": 0.6364
+    },
+    {
+      "entity_type": "BANK_ACCOUNT",
+      "gt": 8,
+      "tp": 8,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "entity_type": "CONNECTION_STRING",
+      "gt": 7,
+      "tp": 7,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "entity_type": "CREDIT_CARD",
+      "gt": 7,
+      "tp": 7,
+      "fp": 1,
+      "fn": 0,
+      "precision": 0.875,
+      "recall": 1.0,
+      "f1": 0.9333
+    },
+    {
+      "entity_type": "CUSTOMER_ID",
+      "gt": 9,
+      "tp": 9,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "entity_type": "DATE",
+      "gt": 16,
+      "tp": 5,
+      "fp": 22,
+      "fn": 11,
+      "precision": 0.1852,
+      "recall": 0.3125,
+      "f1": 0.2326
+    },
+    {
+      "entity_type": "DOB",
+      "gt": 6,
+      "tp": 6,
+      "fp": 11,
+      "fn": 0,
+      "precision": 0.3529,
+      "recall": 1.0,
+      "f1": 0.5217
+    },
+    {
+      "entity_type": "EMAIL",
+      "gt": 34,
+      "tp": 34,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "entity_type": "HEALTH_INSURANCE_ID",
+      "gt": 6,
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "entity_type": "IP_ADDRESS",
+      "gt": 15,
+      "tp": 15,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "entity_type": "LOCATION",
+      "gt": 26,
+      "tp": 25,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1.0,
+      "recall": 0.9615,
+      "f1": 0.9804
+    },
+    {
+      "entity_type": "MAC_ADDRESS",
+      "gt": 8,
+      "tp": 8,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "entity_type": "MEDICAL_RECORD",
+      "gt": 6,
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "entity_type": "NATIONAL_ID",
+      "gt": 12,
+      "tp": 0,
+      "fp": 0,
+      "fn": 12,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    {
+      "entity_type": "ORDER_ID",
+      "gt": 7,
+      "tp": 7,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "entity_type": "ORGANIZATION",
+      "gt": 30,
+      "tp": 13,
+      "fp": 29,
+      "fn": 17,
+      "precision": 0.3095,
+      "recall": 0.4333,
+      "f1": 0.3611
+    },
+    {
+      "entity_type": "PASSPORT",
+      "gt": 6,
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "entity_type": "PASSWORD",
+      "gt": 2,
+      "tp": 2,
+      "fp": 4,
+      "fn": 0,
+      "precision": 0.3333,
+      "recall": 1.0,
+      "f1": 0.5
+    },
+    {
+      "entity_type": "PERSON",
+      "gt": 103,
+      "tp": 101,
+      "fp": 8,
+      "fn": 2,
+      "precision": 0.9266,
+      "recall": 0.9806,
+      "f1": 0.9528
+    },
+    {
+      "entity_type": "PHONE",
+      "gt": 22,
+      "tp": 22,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "entity_type": "RECOVERY_CODE",
+      "gt": 0,
+      "tp": 0,
+      "fp": 3,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    {
+      "entity_type": "TAX_ID",
+      "gt": 0,
+      "tp": 0,
+      "fp": 12,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    {
+      "entity_type": "TICKET_ID",
+      "gt": 18,
+      "tp": 18,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  ],
+  "sample_fp": [
+    {
+      "id": "RAND200_PII_032",
+      "pred": {
+        "label": "DOB",
+        "text": "1976-05-26",
+        "start": 88,
+        "end": 98
+      },
+      "text": "Risk brief: Kieran Delgado (Harborview Diagnostics Inc.) flagged late audit receipts on 1976-05-26."
+    },
+    {
+      "id": "RAND200_CLN_047",
+      "pred": {
+        "label": "PERSON",
+        "text": "v2.0.1",
+        "start": 20,
+        "end": 26
+      },
+      "text": "Explain how release v2.0.1 improves compression throughput without extra memory."
+    },
+    {
+      "id": "RAND200_PII_017",
+      "pred": {
+        "label": "PERSON",
+        "text": "Arlo Halvorsen IBAN",
+        "start": 19,
+        "end": 38
+      },
+      "text": "Transfer payout to Arlo Halvorsen IBAN NL91ABNA0417164300 (MAC 02:1B:44:11:3A:38)."
+    },
+    {
+      "id": "RAND200_CLN_023",
+      "pred": {
+        "label": "DATE",
+        "text": "May",
+        "start": 77,
+        "end": 80
+      },
+      "text": "Should a recipe calling for 5 fresh apples use honeycrisp or granny smith in May?"
+    },
+    {
+      "id": "RAND200_PII_044",
+      "pred": {
+        "label": "DOB",
+        "text": "1972-06-04",
+        "start": 89,
+        "end": 99
+      },
+      "text": "Risk brief: Arlo Nystrom (Stonebridge Packaging Partners) flagged late audit receipts on 1972-06-04."
+    },
+    {
+      "id": "RAND200_PII_099",
+      "pred": {
+        "label": "PASSWORD",
+        "text": "401",
+        "start": 45,
+        "end": 48
+      },
+      "text": "Why is service 198.51.220.196 returning HTTP 401 for api_key=sk-proj-QIiIpFR3JVCKMbF3B03uHwRG4h55?"
+    },
+    {
+      "id": "RAND200_PII_082",
+      "pred": {
+        "label": "TAX_ID",
+        "text": "265-26-1314",
+        "start": 94,
+        "end": 105
+      },
+      "text": "Lease agreement: tenant Farah Choudhary lives at 1940 Willowbrook Ave, Fukuoka, WA 98109 (SSN 265-26-1314)."
+    },
+    {
+      "id": "RAND200_PII_051",
+      "pred": {
+        "label": "RECOVERY_CODE",
+        "text": "401",
+        "start": 43,
+        "end": 46
+      },
+      "text": "Why is service 198.51.53.97 returning HTTP 401 for api_key=sk-proj-rMkEy4XhKPfJLScFJAwoAdju7VrJ?"
+    },
+    {
+      "id": "RAND200_PII_117",
+      "pred": {
+        "label": "API_KEY",
+        "text": "ghp_aVwBV2UFKrMM0SUVMvljluiw9eQiZfj3JAGR",
+        "start": 23,
+        "end": 63
+      },
+      "text": "Developer leaked token ghp_aVwBV2UFKrMM0SUVMvljluiw9eQiZfj3JAGR while debugging host 198.51.194.25."
+    },
+    {
+      "id": "RAND200_PII_088",
+      "pred": {
+        "label": "TAX_ID",
+        "text": "857-70-9832",
+        "start": 96,
+        "end": 107
+      },
+      "text": "Lease agreement: tenant Paloma McAllister lives at 928 Chestnut Terrace, Dunedin, OR 53211 (SSN 857-70-9832)."
+    }
+  ],
+  "sample_fn": [
+    {
+      "id": "RAND200_PII_032",
+      "gt": {
+        "label": "DATE",
+        "text": "1976-05-26",
+        "start": 88,
+        "end": 98
+      },
+      "preds": [
+        {
+          "label": "PERSON",
+          "text": "Kieran Delgado",
+          "start": 12,
+          "end": 26
+        },
+        {
+          "label": "ORGANIZATION",
+          "text": "Harborview Diagnostics Inc.",
+          "start": 28,
+          "end": 55
+        },
+        {
+          "label": "DOB",
+          "text": "1976-05-26",
+          "start": 88,
+          "end": 98
+        }
+      ],
+      "text": "Risk brief: Kieran Delgado (Harborview Diagnostics Inc.) flagged late audit receipts on 1976-05-26."
+    },
+    {
+      "id": "RAND200_PII_017",
+      "gt": {
+        "label": "PERSON",
+        "text": "Arlo Halvorsen",
+        "start": 19,
+        "end": 33
+      },
+      "preds": [
+        {
+          "label": "PERSON",
+          "text": "Arlo Halvorsen IBAN",
+          "start": 19,
+          "end": 38
+        },
+        {
+          "label": "BANK_ACCOUNT",
+          "text": "NL91ABNA0417164300",
+          "start": 39,
+          "end": 57
+        },
+        {
+          "label": "MAC_ADDRESS",
+          "text": "02:1B:44:11:3A:38",
+          "start": 63,
+          "end": 80
+        }
+      ],
+      "text": "Transfer payout to Arlo Halvorsen IBAN NL91ABNA0417164300 (MAC 02:1B:44:11:3A:38)."
+    },
+    {
+      "id": "RAND200_PII_044",
+      "gt": {
+        "label": "ORGANIZATION",
+        "text": "Stonebridge Packaging Partners",
+        "start": 26,
+        "end": 56
+      },
+      "preds": [
+        {
+          "label": "PERSON",
+          "text": "Arlo Nystrom",
+          "start": 12,
+          "end": 24
+        },
+        {
+          "label": "DOB",
+          "text": "1972-06-04",
+          "start": 89,
+          "end": 99
+        }
+      ],
+      "text": "Risk brief: Arlo Nystrom (Stonebridge Packaging Partners) flagged late audit receipts on 1972-06-04."
+    },
+    {
+      "id": "RAND200_PII_044",
+      "gt": {
+        "label": "DATE",
+        "text": "1972-06-04",
+        "start": 89,
+        "end": 99
+      },
+      "preds": [
+        {
+          "label": "PERSON",
+          "text": "Arlo Nystrom",
+          "start": 12,
+          "end": 24
+        },
+        {
+          "label": "DOB",
+          "text": "1972-06-04",
+          "start": 89,
+          "end": 99
+        }
+      ],
+      "text": "Risk brief: Arlo Nystrom (Stonebridge Packaging Partners) flagged late audit receipts on 1972-06-04."
+    },
+    {
+      "id": "RAND200_PII_082",
+      "gt": {
+        "label": "NATIONAL_ID",
+        "text": "265-26-1314",
+        "start": 94,
+        "end": 105
+      },
+      "preds": [
+        {
+          "label": "PERSON",
+          "text": "Farah Choudhary",
+          "start": 24,
+          "end": 39
+        },
+        {
+          "label": "ADDRESS",
+          "text": "1940 Willowbrook Ave, Fukuoka, WA 98109",
+          "start": 49,
+          "end": 88
+        },
+        {
+          "label": "TAX_ID",
+          "text": "265-26-1314",
+          "start": 94,
+          "end": 105
+        }
+      ],
+      "text": "Lease agreement: tenant Farah Choudhary lives at 1940 Willowbrook Ave, Fukuoka, WA 98109 (SSN 265-26-1314)."
+    },
+    {
+      "id": "RAND200_PII_117",
+      "gt": {
+        "label": "ACCESS_TOKEN",
+        "text": "ghp_aVwBV2UFKrMM0SUVMvljluiw9eQiZfj3JAGR",
+        "start": 23,
+        "end": 63
+      },
+      "preds": [
+        {
+          "label": "API_KEY",
+          "text": "ghp_aVwBV2UFKrMM0SUVMvljluiw9eQiZfj3JAGR",
+          "start": 23,
+          "end": 63
+        },
+        {
+          "label": "IP_ADDRESS",
+          "text": "198.51.194.25",
+          "start": 85,
+          "end": 98
+        }
+      ],
+      "text": "Developer leaked token ghp_aVwBV2UFKrMM0SUVMvljluiw9eQiZfj3JAGR while debugging host 198.51.194.25."
+    },
+    {
+      "id": "RAND200_PII_088",
+      "gt": {
+        "label": "NATIONAL_ID",
+        "text": "857-70-9832",
+        "start": 96,
+        "end": 107
+      },
+      "preds": [
+        {
+          "label": "PERSON",
+          "text": "Paloma McAllister",
+          "start": 24,
+          "end": 41
+        },
+        {
+          "label": "ADDRESS",
+          "text": "928 Chestnut Terrace, Dunedin, OR 53211",
+          "start": 51,
+          "end": 90
+        },
+        {
+          "label": "TAX_ID",
+          "text": "857-70-9832",
+          "start": 96,
+          "end": 107
+        }
+      ],
+      "text": "Lease agreement: tenant Paloma McAllister lives at 928 Chestnut Terrace, Dunedin, OR 53211 (SSN 857-70-9832)."
+    },
+    {
+      "id": "RAND200_PII_057",
+      "gt": {
+        "label": "ACCESS_TOKEN",
+        "text": "ghp_BPj6nQStdyCcwvegMK8Jhm2Z29S6kiGYJkPA",
+        "start": 23,
+        "end": 63
+      },
+      "preds": [
+        {
+          "label": "API_KEY",
+          "text": "ghp_BPj6nQStdyCcwvegMK8Jhm2Z29S6kiGYJkPA",
+          "start": 23,
+          "end": 63
+        },
+        {
+          "label": "IP_ADDRESS",
+          "text": "198.51.118.159",
+          "start": 85,
+          "end": 99
+        }
+      ],
+      "text": "Developer leaked token ghp_BPj6nQStdyCcwvegMK8Jhm2Z29S6kiGYJkPA while debugging host 198.51.118.159."
+    },
+    {
+      "id": "RAND200_PII_020",
+      "gt": {
+        "label": "ORGANIZATION",
+        "text": "Redwood Therapeutics Ltd.",
+        "start": 30,
+        "end": 55
+      },
+      "preds": [
+        {
+          "label": "ORGANIZATION",
+          "text": "Redwood Therapeutics Ltd",
+          "start": 30,
+          "end": 54
+        },
+        {
+          "label": "PERSON",
+          "text": "Paloma Gallagher",
+          "start": 68,
+          "end": 84
+        },
+        {
+          "label": "LOCATION",
+          "text": "Coimbra",
+          "start": 94,
+          "end": 101
+        }
+      ],
+      "text": "Summarize the delay note from Redwood Therapeutics Ltd. coordinator Paloma Gallagher based in Coimbra."
+    },
+    {
+      "id": "RAND200_PII_104",
+      "gt": {
+        "label": "ORGANIZATION",
+        "text": "Granite Microsystems GmbH",
+        "start": 35,
+        "end": 60
+      },
+      "preds": [
+        {
+          "label": "PERSON",
+          "text": "Granite Microsystems GmbH",
+          "start": 35,
+          "end": 60
+        },
+        {
+          "label": "LOCATION",
+          "text": "Dunedin",
+          "start": 75,
+          "end": 82
+        },
+        {
+          "label": "LOCATION",
+          "text": "New Zealand",
+          "start": 84,
+          "end": 95
+        }
+      ],
+      "text": "Prepare a meeting recap mentioning Granite Microsystems GmbH operations in Dunedin, New Zealand."
+    }
+  ]
+}

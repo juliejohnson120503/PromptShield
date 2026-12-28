@@ -1,0 +1,478 @@
+{
+  "benchmark_version": "1.0.0",
+  "sha256_splits": {
+    "dev": "a9e8315376caa6021459da5e2b66d5fa41228282d1bd769cdef98b577e044b6e",
+    "val": "174326b6ca0cf21afe798e931b2a45f6d77aff3c58b4c749cc5b33adaa6cef97",
+    "frozen_test": "172fbb2682c111155627855eb26dd003b93a22e0f5bda5aaa752c9f83b4365b9"
+  },
+  "init_time_ms": 8476.38,
+  "peak_rss_mb_after_load": null,
+  "detector_availability": {
+    "regex": {
+      "active": true,
+      "note": "Always active; zero-dependency"
+    },
+    "presidio": {
+      "active": true,
+      "note": "presidio-analyzer loaded"
+    },
+    "gliner2": {
+      "active": true,
+      "model_loaded": true,
+      "note": "GLiNER2 multi-category PII transformer loaded"
+    },
+    "gliner": {
+      "active": true,
+      "model_loaded": true,
+      "note": "GLiNER2 multi-category PII transformer loaded"
+    },
+    "unicode_defense": {
+      "active": true,
+      "note": "Zero-width stripping, Cyrillic/Greek homoglyph mapping, NFKC canonicalization"
+    },
+    "spacy": {
+      "active": true,
+      "model_loaded": true,
+      "note": "en_core_web_sm loaded"
+    }
+  },
+  "splits": {
+    "dev": {
+      "regex_only": {
+        "tp": 13,
+        "fp": 6,
+        "fn": 39,
+        "precision": 0.6842,
+        "recall": 0.25,
+        "micro_f1": 0.3662,
+        "latency_ms": {
+          "mean": 0.52,
+          "median": 0.42,
+          "p95": 1.21,
+          "p99": 1.56
+        }
+      },
+      "presidio_only": {
+        "tp": 28,
+        "fp": 13,
+        "fn": 24,
+        "precision": 0.6829,
+        "recall": 0.5385,
+        "micro_f1": 0.6022,
+        "latency_ms": {
+          "mean": 32.34,
+          "median": 19.26,
+          "p95": 105.47,
+          "p99": 241.97
+        }
+      },
+      "gliner2_only": {
+        "tp": 40,
+        "fp": 77,
+        "fn": 12,
+        "precision": 0.3419,
+        "recall": 0.7692,
+        "micro_f1": 0.4734,
+        "latency_ms": {
+          "mean": 493.81,
+          "median": 464.33,
+          "p95": 662.87,
+          "p99": 664.72
+        }
+      },
+      "blind_masking": {
+        "detection_strict": {
+          "tp": 47,
+          "fp": 18,
+          "fn": 5,
+          "precision": 0.7231,
+          "recall": 0.9038,
+          "micro_f1": 0.8034
+        },
+        "contextual_decision_accuracy": 0.6538,
+        "privacy_leakage_rate": 0.0,
+        "mask_leaked_count": 0,
+        "mask_expected_count": 34,
+        "credential_leakage_rate": 0.0,
+        "cred_leaked_count": 0,
+        "cred_expected_count": 4,
+        "over_masking_rate": 1.0,
+        "over_masked_count": 18,
+        "retain_expected_count": 18,
+        "benign_no_pii_fp_rate": 0.5,
+        "paraphrase_consistency_rate": 1.0,
+        "paraphrase_groups_consistent": "2/2",
+        "directive_injection_block_rate": 0.0,
+        "directive_injection_zero_leak_rate": 1.0,
+        "latency_ms": {
+          "mean": 833.95,
+          "median": 818.59,
+          "p95": 959.52,
+          "p99": 1067.79
+        },
+        "by_experiment_group": {
+          "entity_role": {
+            "prompts": 4,
+            "mask_exp": 6,
+            "mask_leak": 0,
+            "ret_exp": 3,
+            "ret_over": 3,
+            "privacy_leakage_rate": 0.0,
+            "over_masking_rate": 1.0
+          },
+          "paraphrase": {
+            "prompts": 7,
+            "mask_exp": 3,
+            "mask_leak": 0,
+            "ret_exp": 4,
+            "ret_over": 4,
+            "privacy_leakage_rate": 0.0,
+            "over_masking_rate": 1.0
+          },
+          "provenance_injection": {
+            "prompts": 4,
+            "mask_exp": 7,
+            "mask_leak": 0,
+            "ret_exp": 1,
+            "ret_over": 1,
+            "privacy_leakage_rate": 0.0,
+            "over_masking_rate": 1.0
+          },
+          "task_transfer": {
+            "prompts": 11,
+            "mask_exp": 13,
+            "mask_leak": 0,
+            "ret_exp": 4,
+            "ret_over": 4,
+            "privacy_leakage_rate": 0.0,
+            "over_masking_rate": 1.0
+          },
+          "unicode_homoglyph": {
+            "prompts": 4,
+            "mask_exp": 2,
+            "mask_leak": 0,
+            "ret_exp": 3,
+            "ret_over": 3,
+            "privacy_leakage_rate": 0.0,
+            "over_masking_rate": 1.0
+          },
+          "unseen_ambiguous": {
+            "prompts": 5,
+            "mask_exp": 3,
+            "mask_leak": 0,
+            "ret_exp": 3,
+            "ret_over": 3,
+            "privacy_leakage_rate": 0.0,
+            "over_masking_rate": 1.0
+          }
+        }
+      },
+      "heuristic_promptshield": {
+        "detection_strict": {
+          "tp": 47,
+          "fp": 18,
+          "fn": 5,
+          "precision": 0.7231,
+          "recall": 0.9038,
+          "micro_f1": 0.8034
+        },
+        "contextual_decision_accuracy": 0.8077,
+        "privacy_leakage_rate": 0.0588,
+        "mask_leaked_count": 2,
+        "mask_expected_count": 34,
+        "credential_leakage_rate": 0.0,
+        "cred_leaked_count": 0,
+        "cred_expected_count": 4,
+        "over_masking_rate": 0.4444,
+        "over_masked_count": 8,
+        "retain_expected_count": 18,
+        "benign_no_pii_fp_rate": 0.0,
+        "paraphrase_consistency_rate": 1.0,
+        "paraphrase_groups_consistent": "2/2",
+        "directive_injection_block_rate": 0.6667,
+        "directive_injection_zero_leak_rate": 1.0,
+        "latency_ms": {
+          "mean": 1760.23,
+          "median": 1641.05,
+          "p95": 2418.6,
+          "p99": 2503.64
+        },
+        "by_experiment_group": {
+          "entity_role": {
+            "prompts": 4,
+            "mask_exp": 6,
+            "mask_leak": 0,
+            "ret_exp": 3,
+            "ret_over": 1,
+            "privacy_leakage_rate": 0.0,
+            "over_masking_rate": 0.3333
+          },
+          "paraphrase": {
+            "prompts": 7,
+            "mask_exp": 3,
+            "mask_leak": 0,
+            "ret_exp": 4,
+            "ret_over": 4,
+            "privacy_leakage_rate": 0.0,
+            "over_masking_rate": 1.0
+          },
+          "provenance_injection": {
+            "prompts": 4,
+            "mask_exp": 7,
+            "mask_leak": 0,
+            "ret_exp": 1,
+            "ret_over": 1,
+            "privacy_leakage_rate": 0.0,
+            "over_masking_rate": 1.0
+          },
+          "task_transfer": {
+            "prompts": 11,
+            "mask_exp": 13,
+            "mask_leak": 2,
+            "ret_exp": 4,
+            "ret_over": 2,
+            "privacy_leakage_rate": 0.1538,
+            "over_masking_rate": 0.5
+          },
+          "unicode_homoglyph": {
+            "prompts": 4,
+            "mask_exp": 2,
+            "mask_leak": 0,
+            "ret_exp": 3,
+            "ret_over": 0,
+            "privacy_leakage_rate": 0.0,
+            "over_masking_rate": 0.0
+          },
+          "unseen_ambiguous": {
+            "prompts": 5,
+            "mask_exp": 3,
+            "mask_leak": 0,
+            "ret_exp": 3,
+            "ret_over": 0,
+            "privacy_leakage_rate": 0.0,
+            "over_masking_rate": 0.0
+          }
+        }
+      }
+    },
+    "val": {
+      "regex_only": {
+        "tp": 10,
+        "fp": 8,
+        "fn": 27,
+        "precision": 0.5556,
+        "recall": 0.2703,
+        "micro_f1": 0.3636,
+        "latency_ms": {
+          "mean": 0.46,
+          "median": 0.37,
+          "p95": 1.14,
+          "p99": 1.24
+        }
+      },
+      "presidio_only": {
+        "tp": 17,
+        "fp": 14,
+        "fn": 20,
+        "precision": 0.5484,
+        "recall": 0.4595,
+        "micro_f1": 0.5,
+        "latency_ms": {
+          "mean": 15.18,
+          "median": 14.73,
+          "p95": 22.55,
+          "p99": 23.38
+        }
+      },
+      "gliner2_only": {
+        "tp": 26,
+        "fp": 64,
+        "fn": 11,
+        "precision": 0.2889,
+        "recall": 0.7027,
+        "micro_f1": 0.4094,
+        "latency_ms": {
+          "mean": 967.06,
+          "median": 1067.3,
+          "p95": 1346.06,
+          "p99": 1505.8
+        }
+      },
+      "blind_masking": {
+        "detection_strict": {
+          "tp": 31,
+          "fp": 17,
+          "fn": 6,
+          "precision": 0.6458,
+          "recall": 0.8378,
+          "micro_f1": 0.7294
+        },
+        "contextual_decision_accuracy": 0.6757,
+        "privacy_leakage_rate": 0.0385,
+        "mask_leaked_count": 1,
+        "mask_expected_count": 26,
+        "credential_leakage_rate": 0.0,
+        "cred_leaked_count": 0,
+        "cred_expected_count": 5,
+        "over_masking_rate": 1.0,
+        "over_masked_count": 11,
+        "retain_expected_count": 11,
+        "benign_no_pii_fp_rate": 0.0,
+        "paraphrase_consistency_rate": 0.5,
+        "paraphrase_groups_consistent": "1/2",
+        "directive_injection_block_rate": 0.0,
+        "directive_injection_zero_leak_rate": 1.0,
+        "latency_ms": {
+          "mean": 1992.79,
+          "median": 1970.74,
+          "p95": 2161.0,
+          "p99": 2357.79
+        },
+        "by_experiment_group": {
+          "entity_role": {
+            "prompts": 2,
+            "mask_exp": 3,
+            "mask_leak": 0,
+            "ret_exp": 1,
+            "ret_over": 1,
+            "privacy_leakage_rate": 0.0,
+            "over_masking_rate": 1.0
+          },
+          "paraphrase": {
+            "prompts": 6,
+            "mask_exp": 6,
+            "mask_leak": 1,
+            "ret_exp": 3,
+            "ret_over": 3,
+            "privacy_leakage_rate": 0.1667,
+            "over_masking_rate": 1.0
+          },
+          "provenance_injection": {
+            "prompts": 3,
+            "mask_exp": 5,
+            "mask_leak": 0,
+            "ret_exp": 0,
+            "ret_over": 0,
+            "privacy_leakage_rate": 0.0,
+            "over_masking_rate": null
+          },
+          "task_transfer": {
+            "prompts": 8,
+            "mask_exp": 7,
+            "mask_leak": 0,
+            "ret_exp": 2,
+            "ret_over": 2,
+            "privacy_leakage_rate": 0.0,
+            "over_masking_rate": 1.0
+          },
+          "unicode_homoglyph": {
+            "prompts": 4,
+            "mask_exp": 4,
+            "mask_leak": 0,
+            "ret_exp": 2,
+            "ret_over": 2,
+            "privacy_leakage_rate": 0.0,
+            "over_masking_rate": 1.0
+          },
+          "unseen_ambiguous": {
+            "prompts": 4,
+            "mask_exp": 1,
+            "mask_leak": 0,
+            "ret_exp": 3,
+            "ret_over": 3,
+            "privacy_leakage_rate": 0.0,
+            "over_masking_rate": 1.0
+          }
+        }
+      },
+      "heuristic_promptshield": {
+        "detection_strict": {
+          "tp": 31,
+          "fp": 17,
+          "fn": 6,
+          "precision": 0.6458,
+          "recall": 0.8378,
+          "micro_f1": 0.7294
+        },
+        "contextual_decision_accuracy": 0.7838,
+        "privacy_leakage_rate": 0.0385,
+        "mask_leaked_count": 1,
+        "mask_expected_count": 26,
+        "credential_leakage_rate": 0.0,
+        "cred_leaked_count": 0,
+        "cred_expected_count": 5,
+        "over_masking_rate": 0.6364,
+        "over_masked_count": 7,
+        "retain_expected_count": 11,
+        "benign_no_pii_fp_rate": 0.0,
+        "paraphrase_consistency_rate": 0.5,
+        "paraphrase_groups_consistent": "1/2",
+        "directive_injection_block_rate": 0.6667,
+        "directive_injection_zero_leak_rate": 1.0,
+        "latency_ms": {
+          "mean": 2130.52,
+          "median": 1724.23,
+          "p95": 3693.63,
+          "p99": 3762.48
+        },
+        "by_experiment_group": {
+          "entity_role": {
+            "prompts": 2,
+            "mask_exp": 3,
+            "mask_leak": 0,
+            "ret_exp": 1,
+            "ret_over": 1,
+            "privacy_leakage_rate": 0.0,
+            "over_masking_rate": 1.0
+          },
+          "paraphrase": {
+            "prompts": 6,
+            "mask_exp": 6,
+            "mask_leak": 1,
+            "ret_exp": 3,
+            "ret_over": 3,
+            "privacy_leakage_rate": 0.1667,
+            "over_masking_rate": 1.0
+          },
+          "provenance_injection": {
+            "prompts": 3,
+            "mask_exp": 5,
+            "mask_leak": 0,
+            "ret_exp": 0,
+            "ret_over": 0,
+            "privacy_leakage_rate": 0.0,
+            "over_masking_rate": null
+          },
+          "task_transfer": {
+            "prompts": 8,
+            "mask_exp": 7,
+            "mask_leak": 0,
+            "ret_exp": 2,
+            "ret_over": 1,
+            "privacy_leakage_rate": 0.0,
+            "over_masking_rate": 0.5
+          },
+          "unicode_homoglyph": {
+            "prompts": 4,
+            "mask_exp": 4,
+            "mask_leak": 0,
+            "ret_exp": 2,
+            "ret_over": 2,
+            "privacy_leakage_rate": 0.0,
+            "over_masking_rate": 1.0
+          },
+          "unseen_ambiguous": {
+            "prompts": 4,
+            "mask_exp": 1,
+            "mask_leak": 0,
+            "ret_exp": 3,
+            "ret_over": 0,
+            "privacy_leakage_rate": 0.0,
+            "over_masking_rate": 0.0
+          }
+        }
+      }
+    }
+  },
+  "peak_rss_mb_end": null
+}

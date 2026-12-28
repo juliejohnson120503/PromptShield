@@ -37,9 +37,12 @@ Limitations
   name-intro patterns but will miss unknown names and locations.
 """
 
+import hashlib
 import logging
 import re
-from typing import List, Optional, Any, Set, Dict
+import threading
+from collections import OrderedDict
+from typing import List, Optional, Any, Set, Dict, Tuple
 
 from backend.models import EntityType, DetectedEntity
 from backend.normalization import normalize_entity_value
@@ -212,6 +215,26 @@ def _extract_name_from_intro(
     return None
 
 
+def _compile_gazetteer(items: Set[str], flags: int = 0) -> Tuple[Optional[re.Pattern], List[re.Pattern]]:
+    """Compile a multi-term gazetteer into one alternation regex for word-bounded entries plus edge patterns."""
+    word_bounded: List[str] = []
+    edge_patterns: List[re.Pattern] = []
+    for item in sorted(items, key=len, reverse=True):
+        if not item:
+            continue
+        if re.match(r"^\w", item) and re.search(r"\w$", item):
+            word_bounded.append(re.escape(item))
+        else:
+            edge_patterns.append(re.compile(rf"\b{re.escape(item)}\b", flags))
+    combined = re.compile(r"\b(?:" + "|".join(word_bounded) + r")\b", flags) if word_bounded else None
+    return combined, edge_patterns
+
+
+_ORG_GAZETTEER_RE, _ORG_GAZETTEER_EDGE = _compile_gazetteer(KNOWN_ORGANIZATIONS, 0)
+_LOC_GAZETTEER_RE, _LOC_GAZETTEER_EDGE = _compile_gazetteer(KNOWN_LOCATIONS, 0)
+_PERSON_GAZETTEER_RE, _PERSON_GAZETTEER_EDGE = _compile_gazetteer(KNOWN_PUBLIC_PERSONS, re.IGNORECASE)
+
+
 class HeuristicNERDetector:
     """
     Zero-dependency fallback NER using static gazetteers and
@@ -236,33 +259,38 @@ class HeuristicNERDetector:
         entities.extend(self._capitalized_fullnames(prompt))
         return entities
 
-    def _gazetteer_orgs(self, prompt: str) -> List[DetectedEntity]:
-        results = []
-        for org in KNOWN_ORGANIZATIONS:
-            for m in re.finditer(rf"\b{re.escape(org)}\b", prompt):
-                results.append(self._make(m.group(0), EntityType.ORGANIZATION,
-                                          m.start(), m.end(), 0.90,
-                                          "gazetteer_org"))
+    def _run_compiled_gazetteer(
+        self,
+        prompt: str,
+        combined_re: Optional[re.Pattern],
+        edge_res: List[re.Pattern],
+        entity_type: EntityType,
+        conf: float,
+        label: str,
+    ) -> List[DetectedEntity]:
+        results: List[DetectedEntity] = []
+        if combined_re is not None:
+            for m in combined_re.finditer(prompt):
+                results.append(self._make(m.group(0), entity_type, m.start(), m.end(), conf, label))
+        for pat in edge_res:
+            for m in pat.finditer(prompt):
+                results.append(self._make(m.group(0), entity_type, m.start(), m.end(), conf, label))
         return results
+
+    def _gazetteer_orgs(self, prompt: str) -> List[DetectedEntity]:
+        return self._run_compiled_gazetteer(
+            prompt, _ORG_GAZETTEER_RE, _ORG_GAZETTEER_EDGE, EntityType.ORGANIZATION, 0.90, "gazetteer_org"
+        )
 
     def _gazetteer_locations(self, prompt: str) -> List[DetectedEntity]:
-        results = []
-        for loc in KNOWN_LOCATIONS:
-            for m in re.finditer(rf"\b{re.escape(loc)}\b", prompt):
-                results.append(self._make(m.group(0), EntityType.LOCATION,
-                                          m.start(), m.end(), 0.90,
-                                          "gazetteer_loc"))
-        return results
+        return self._run_compiled_gazetteer(
+            prompt, _LOC_GAZETTEER_RE, _LOC_GAZETTEER_EDGE, EntityType.LOCATION, 0.90, "gazetteer_loc"
+        )
 
     def _gazetteer_persons(self, prompt: str) -> List[DetectedEntity]:
-        results = []
-        for person in KNOWN_PUBLIC_PERSONS:
-            for m in re.finditer(rf"\b{re.escape(person)}\b", prompt,
-                                 re.IGNORECASE):
-                results.append(self._make(m.group(0), EntityType.PERSON,
-                                          m.start(), m.end(), 0.92,
-                                          "gazetteer_person"))
-        return results
+        return self._run_compiled_gazetteer(
+            prompt, _PERSON_GAZETTEER_RE, _PERSON_GAZETTEER_EDGE, EntityType.PERSON, 0.92, "gazetteer_person"
+        )
 
     def _name_intro_patterns(self, prompt: str) -> List[DetectedEntity]:
         results = []
@@ -399,6 +427,9 @@ class SpacyNERDetector:
     _nlp: Optional[Any] = None
     _initialised: bool = False
     _fallback: HeuristicNERDetector = HeuristicNERDetector()
+    _doc_cache: OrderedDict[str, Any] = OrderedDict()
+    _doc_lock = threading.Lock()
+    _DOC_CACHE_MAX = 64
 
     # spaCy confidence baseline (documented, not fabricated)
     _SPACY_CONFIDENCE = config.CONFIDENCE_BASELINES["spacy_ner"]
@@ -409,6 +440,27 @@ class SpacyNERDetector:
             cls._nlp = _load_spacy_model()
             cls._initialised = True
         return cls._nlp
+
+    @classmethod
+    def get_doc(cls, prompt: str) -> Optional[Any]:
+        """Parse and cache spaCy Doc across detection and Stage 3 semantic context."""
+        if not prompt or not prompt.strip():
+            return None
+        nlp = cls._get_nlp()
+        if nlp is None:
+            return None
+        key = hashlib.sha256(prompt.encode("utf-8", errors="replace")).hexdigest()
+        with cls._doc_lock:
+            cached = cls._doc_cache.get(key)
+            if cached is not None:
+                cls._doc_cache.move_to_end(key)
+                return cached
+        doc = nlp(prompt)
+        with cls._doc_lock:
+            cls._doc_cache[key] = doc
+            if len(cls._doc_cache) > cls._DOC_CACHE_MAX:
+                cls._doc_cache.popitem(last=False)
+        return doc
 
     def is_available(self) -> bool:
         """Return True if a spaCy model is loaded and ready."""
@@ -424,12 +476,13 @@ class SpacyNERDetector:
         if not prompt or not prompt.strip():
             return []
 
-        nlp = self._get_nlp()
-        if nlp is None:
+        if self._get_nlp() is None:
             return self._fallback.detect(prompt)
 
         try:
-            doc = nlp(prompt)
+            doc = self.get_doc(prompt)
+            if doc is None:
+                return self._fallback.detect(prompt)
         except Exception as exc:
             logger.warning(
                 "[SpacyNERDetector] nlp() raised: %s — using heuristic fallback.",

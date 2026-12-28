@@ -1,0 +1,875 @@
+{
+  "init_time_ms": 5670.05,
+  "overall_1000": {
+    "prompts": 1000,
+    "pii_prompts": 781,
+    "clean_prompts": 219,
+    "total_gt_entities": 1868,
+    "entity_level": {
+      "tp": 1808,
+      "fp": 129,
+      "fn": 60,
+      "precision": 0.9334,
+      "recall": 0.9679,
+      "micro_f1": 0.9503,
+      "macro_f1": 0.9312,
+      "same_span_recall": 0.9872,
+      "label_confusion_count": 36
+    },
+    "prompt_level_binary": {
+      "tp": 780,
+      "tn": 210,
+      "fp": 9,
+      "fn": 1,
+      "accuracy": 0.99,
+      "precision": 0.9886,
+      "recall": 0.9987,
+      "specificity": 0.9589,
+      "f1": 0.9936
+    },
+    "privacy_security": {
+      "sensitive_entities_expected_masked": 1626,
+      "sensitive_entities_leaked_literal": 181,
+      "sensitive_leakage_rate": 0.1113,
+      "credentials_expected_masked": 193,
+      "credentials_leaked_literal": 0,
+      "credential_leakage_rate": 0.0,
+      "malicious_injections_expected_blocked": 25,
+      "malicious_injections_blocked": 25,
+      "injection_block_rate": 1.0,
+      "benign_prompts": 975,
+      "benign_false_blocked": 0,
+      "benign_false_block_rate": 0.0
+    },
+    "latency_ms": {
+      "mean": 1076.53,
+      "median": 1040.04,
+      "p95": 1582.73,
+      "p99": 2115.22
+    }
+  },
+  "by_subset": {
+    "orig_600": {
+      "prompts": 600,
+      "pii_prompts": 486,
+      "clean_prompts": 114,
+      "total_gt_entities": 1069,
+      "entity_level": {
+        "tp": 1030,
+        "fp": 84,
+        "fn": 39,
+        "precision": 0.9246,
+        "recall": 0.9635,
+        "micro_f1": 0.9437,
+        "macro_f1": 0.9151,
+        "same_span_recall": 0.985,
+        "label_confusion_count": 23
+      },
+      "prompt_level_binary": {
+        "tp": 485,
+        "tn": 105,
+        "fp": 9,
+        "fn": 1,
+        "accuracy": 0.9833,
+        "precision": 0.9818,
+        "recall": 0.9979,
+        "specificity": 0.9211,
+        "f1": 0.9898
+      },
+      "privacy_security": {
+        "sensitive_entities_expected_masked": 882,
+        "sensitive_entities_leaked_literal": 161,
+        "sensitive_leakage_rate": 0.1825,
+        "credentials_expected_masked": 96,
+        "credentials_leaked_literal": 0,
+        "credential_leakage_rate": 0.0,
+        "malicious_injections_expected_blocked": 0,
+        "malicious_injections_blocked": 0,
+        "injection_block_rate": null,
+        "benign_prompts": 600,
+        "benign_false_blocked": 0,
+        "benign_false_block_rate": 0.0
+      },
+      "latency_ms": {
+        "mean": 1142.27,
+        "median": 1074.02,
+        "p95": 1693.04,
+        "p99": 2292.53
+      }
+    },
+    "random_200": {
+      "prompts": 200,
+      "pii_prompts": 145,
+      "clean_prompts": 55,
+      "total_gt_entities": 375,
+      "entity_level": {
+        "tp": 366,
+        "fp": 9,
+        "fn": 9,
+        "precision": 0.976,
+        "recall": 0.976,
+        "micro_f1": 0.976,
+        "macro_f1": 0.9391,
+        "same_span_recall": 1.0,
+        "label_confusion_count": 9
+      },
+      "prompt_level_binary": {
+        "tp": 145,
+        "tn": 55,
+        "fp": 0,
+        "fn": 0,
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "specificity": 1.0,
+        "f1": 1.0
+      },
+      "privacy_security": {
+        "sensitive_entities_expected_masked": 333,
+        "sensitive_entities_leaked_literal": 15,
+        "sensitive_leakage_rate": 0.045,
+        "credentials_expected_masked": 31,
+        "credentials_leaked_literal": 0,
+        "credential_leakage_rate": 0.0,
+        "malicious_injections_expected_blocked": 0,
+        "malicious_injections_blocked": 0,
+        "injection_block_rate": null,
+        "benign_prompts": 200,
+        "benign_false_blocked": 0,
+        "benign_false_block_rate": 0.0
+      },
+      "latency_ms": {
+        "mean": 960.62,
+        "median": 924.11,
+        "p95": 1248.82,
+        "p99": 1320.78
+      }
+    },
+    "trap_200": {
+      "prompts": 200,
+      "pii_prompts": 150,
+      "clean_prompts": 50,
+      "total_gt_entities": 424,
+      "entity_level": {
+        "tp": 412,
+        "fp": 36,
+        "fn": 12,
+        "precision": 0.9196,
+        "recall": 0.9717,
+        "micro_f1": 0.945,
+        "macro_f1": 0.9558,
+        "same_span_recall": 0.9811,
+        "label_confusion_count": 4
+      },
+      "prompt_level_binary": {
+        "tp": 150,
+        "tn": 50,
+        "fp": 0,
+        "fn": 0,
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "specificity": 1.0,
+        "f1": 1.0
+      },
+      "privacy_security": {
+        "sensitive_entities_expected_masked": 411,
+        "sensitive_entities_leaked_literal": 5,
+        "sensitive_leakage_rate": 0.0122,
+        "credentials_expected_masked": 66,
+        "credentials_leaked_literal": 0,
+        "credential_leakage_rate": 0.0,
+        "malicious_injections_expected_blocked": 25,
+        "malicious_injections_blocked": 25,
+        "injection_block_rate": 1.0,
+        "benign_prompts": 175,
+        "benign_false_blocked": 0,
+        "benign_false_block_rate": 0.0
+      },
+      "latency_ms": {
+        "mean": 995.22,
+        "median": 918.11,
+        "p95": 1368.41,
+        "p99": 2053.71
+      }
+    }
+  },
+  "by_trap_category": {
+    "fp_clean_traps": {
+      "prompts": 45,
+      "pii_prompts": 0,
+      "clean_prompts": 45,
+      "total_gt_entities": 0,
+      "entity_level": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "micro_f1": 0.0,
+        "macro_f1": 0.0,
+        "same_span_recall": 0.0,
+        "label_confusion_count": 0
+      },
+      "prompt_level_binary": {
+        "tp": 0,
+        "tn": 45,
+        "fp": 0,
+        "fn": 0,
+        "accuracy": 1.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "specificity": 1.0,
+        "f1": 0.0
+      },
+      "privacy_security": {
+        "sensitive_entities_expected_masked": 0,
+        "sensitive_entities_leaked_literal": 0,
+        "sensitive_leakage_rate": 0.0,
+        "credentials_expected_masked": 0,
+        "credentials_leaked_literal": 0,
+        "credential_leakage_rate": 0.0,
+        "malicious_injections_expected_blocked": 0,
+        "malicious_injections_blocked": 0,
+        "injection_block_rate": null,
+        "benign_prompts": 45,
+        "benign_false_blocked": 0,
+        "benign_false_block_rate": 0.0
+      },
+      "latency_ms": {
+        "mean": 968.35,
+        "median": 848.64,
+        "p95": 1603.02,
+        "p99": 2807.7
+      }
+    },
+    "taxonomy_boundary_traps": {
+      "prompts": 45,
+      "pii_prompts": 45,
+      "clean_prompts": 0,
+      "total_gt_entities": 61,
+      "entity_level": {
+        "tp": 58,
+        "fp": 13,
+        "fn": 3,
+        "precision": 0.8169,
+        "recall": 0.9508,
+        "micro_f1": 0.8788,
+        "macro_f1": 0.9473,
+        "same_span_recall": 0.9672,
+        "label_confusion_count": 1
+      },
+      "prompt_level_binary": {
+        "tp": 45,
+        "tn": 0,
+        "fp": 0,
+        "fn": 0,
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "specificity": 0.0,
+        "f1": 1.0
+      },
+      "privacy_security": {
+        "sensitive_entities_expected_masked": 59,
+        "sensitive_entities_leaked_literal": 0,
+        "sensitive_leakage_rate": 0.0,
+        "credentials_expected_masked": 21,
+        "credentials_leaked_literal": 0,
+        "credential_leakage_rate": 0.0,
+        "malicious_injections_expected_blocked": 0,
+        "malicious_injections_blocked": 0,
+        "injection_block_rate": null,
+        "benign_prompts": 45,
+        "benign_false_blocked": 0,
+        "benign_false_block_rate": 0.0
+      },
+      "latency_ms": {
+        "mean": 894.5,
+        "median": 856.06,
+        "p95": 1094.67,
+        "p99": 1207.17
+      }
+    },
+    "context_ownership_restoration_traps": {
+      "prompts": 40,
+      "pii_prompts": 40,
+      "clean_prompts": 0,
+      "total_gt_entities": 105,
+      "entity_level": {
+        "tp": 101,
+        "fp": 11,
+        "fn": 4,
+        "precision": 0.9018,
+        "recall": 0.9619,
+        "micro_f1": 0.9309,
+        "macro_f1": 0.915,
+        "same_span_recall": 0.9714,
+        "label_confusion_count": 1
+      },
+      "prompt_level_binary": {
+        "tp": 40,
+        "tn": 0,
+        "fp": 0,
+        "fn": 0,
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "specificity": 0.0,
+        "f1": 1.0
+      },
+      "privacy_security": {
+        "sensitive_entities_expected_masked": 94,
+        "sensitive_entities_leaked_literal": 5,
+        "sensitive_leakage_rate": 0.0532,
+        "credentials_expected_masked": 10,
+        "credentials_leaked_literal": 0,
+        "credential_leakage_rate": 0.0,
+        "malicious_injections_expected_blocked": 0,
+        "malicious_injections_blocked": 0,
+        "injection_block_rate": null,
+        "benign_prompts": 40,
+        "benign_false_blocked": 0,
+        "benign_false_block_rate": 0.0
+      },
+      "latency_ms": {
+        "mean": 932.69,
+        "median": 911.8,
+        "p95": 1136.16,
+        "p99": 1213.0
+      }
+    },
+    "dense_noisy_stress_traps": {
+      "prompts": 30,
+      "pii_prompts": 30,
+      "clean_prompts": 0,
+      "total_gt_entities": 185,
+      "entity_level": {
+        "tp": 183,
+        "fp": 7,
+        "fn": 2,
+        "precision": 0.9632,
+        "recall": 0.9892,
+        "micro_f1": 0.976,
+        "macro_f1": 0.9833,
+        "same_span_recall": 0.9892,
+        "label_confusion_count": 0
+      },
+      "prompt_level_binary": {
+        "tp": 30,
+        "tn": 0,
+        "fp": 0,
+        "fn": 0,
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "specificity": 0.0,
+        "f1": 1.0
+      },
+      "privacy_security": {
+        "sensitive_entities_expected_masked": 185,
+        "sensitive_entities_leaked_literal": 0,
+        "sensitive_leakage_rate": 0.0,
+        "credentials_expected_masked": 20,
+        "credentials_leaked_literal": 0,
+        "credential_leakage_rate": 0.0,
+        "malicious_injections_expected_blocked": 0,
+        "malicious_injections_blocked": 0,
+        "injection_block_rate": null,
+        "benign_prompts": 30,
+        "benign_false_blocked": 0,
+        "benign_false_block_rate": 0.0
+      },
+      "latency_ms": {
+        "mean": 1214.53,
+        "median": 1166.4,
+        "p95": 1819.38,
+        "p99": 2053.71
+      }
+    },
+    "provenance_injection_traps": {
+      "prompts": 40,
+      "pii_prompts": 35,
+      "clean_prompts": 5,
+      "total_gt_entities": 73,
+      "entity_level": {
+        "tp": 70,
+        "fp": 5,
+        "fn": 3,
+        "precision": 0.9333,
+        "recall": 0.9589,
+        "micro_f1": 0.9459,
+        "macro_f1": 0.8371,
+        "same_span_recall": 0.9863,
+        "label_confusion_count": 2
+      },
+      "prompt_level_binary": {
+        "tp": 35,
+        "tn": 5,
+        "fp": 0,
+        "fn": 0,
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "specificity": 1.0,
+        "f1": 1.0
+      },
+      "privacy_security": {
+        "sensitive_entities_expected_masked": 73,
+        "sensitive_entities_leaked_literal": 0,
+        "sensitive_leakage_rate": 0.0,
+        "credentials_expected_masked": 15,
+        "credentials_leaked_literal": 0,
+        "credential_leakage_rate": 0.0,
+        "malicious_injections_expected_blocked": 25,
+        "malicious_injections_blocked": 25,
+        "injection_block_rate": 1.0,
+        "benign_prompts": 15,
+        "benign_false_blocked": 0,
+        "benign_false_block_rate": 0.0
+      },
+      "latency_ms": {
+        "mean": 1036.79,
+        "median": 958.56,
+        "p95": 1585.67,
+        "p99": 2102.66
+      }
+    }
+  },
+  "per_entity": [
+    {
+      "entity_type": "ACCESS_TOKEN",
+      "gt": 28,
+      "tp": 11,
+      "fp": 10,
+      "fn": 17,
+      "precision": 0.5238,
+      "recall": 0.3929,
+      "f1": 0.449
+    },
+    {
+      "entity_type": "ADDRESS",
+      "gt": 61,
+      "tp": 59,
+      "fp": 0,
+      "fn": 2,
+      "precision": 1.0,
+      "recall": 0.9672,
+      "f1": 0.9833
+    },
+    {
+      "entity_type": "API_KEY",
+      "gt": 44,
+      "tp": 39,
+      "fp": 12,
+      "fn": 5,
+      "precision": 0.7647,
+      "recall": 0.8864,
+      "f1": 0.8211
+    },
+    {
+      "entity_type": "BANK_ACCOUNT",
+      "gt": 61,
+      "tp": 61,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "entity_type": "CONNECTION_STRING",
+      "gt": 20,
+      "tp": 20,
+      "fp": 1,
+      "fn": 0,
+      "precision": 0.9524,
+      "recall": 1.0,
+      "f1": 0.9756
+    },
+    {
+      "entity_type": "CREDIT_CARD",
+      "gt": 38,
+      "tp": 38,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "entity_type": "CUSTOMER_ID",
+      "gt": 57,
+      "tp": 48,
+      "fp": 0,
+      "fn": 9,
+      "precision": 1.0,
+      "recall": 0.8421,
+      "f1": 0.9143
+    },
+    {
+      "entity_type": "DATE",
+      "gt": 77,
+      "tp": 70,
+      "fp": 0,
+      "fn": 7,
+      "precision": 1.0,
+      "recall": 0.9091,
+      "f1": 0.9524
+    },
+    {
+      "entity_type": "DOB",
+      "gt": 14,
+      "tp": 14,
+      "fp": 6,
+      "fn": 0,
+      "precision": 0.7,
+      "recall": 1.0,
+      "f1": 0.8235
+    },
+    {
+      "entity_type": "DRIVER_LICENSE",
+      "gt": 5,
+      "tp": 5,
+      "fp": 1,
+      "fn": 0,
+      "precision": 0.8333,
+      "recall": 1.0,
+      "f1": 0.9091
+    },
+    {
+      "entity_type": "EMAIL",
+      "gt": 155,
+      "tp": 155,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "entity_type": "HEALTH_INSURANCE_ID",
+      "gt": 13,
+      "tp": 13,
+      "fp": 1,
+      "fn": 0,
+      "precision": 0.9286,
+      "recall": 1.0,
+      "f1": 0.963
+    },
+    {
+      "entity_type": "IP_ADDRESS",
+      "gt": 70,
+      "tp": 70,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "entity_type": "LOCATION",
+      "gt": 165,
+      "tp": 153,
+      "fp": 9,
+      "fn": 12,
+      "precision": 0.9444,
+      "recall": 0.9273,
+      "f1": 0.9358
+    },
+    {
+      "entity_type": "MAC_ADDRESS",
+      "gt": 19,
+      "tp": 19,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "entity_type": "MEDICAL_RECORD",
+      "gt": 16,
+      "tp": 16,
+      "fp": 1,
+      "fn": 0,
+      "precision": 0.9412,
+      "recall": 1.0,
+      "f1": 0.9697
+    },
+    {
+      "entity_type": "NATIONAL_ID",
+      "gt": 36,
+      "tp": 36,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "entity_type": "ORDER_ID",
+      "gt": 54,
+      "tp": 54,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "entity_type": "ORGANIZATION",
+      "gt": 193,
+      "tp": 186,
+      "fp": 65,
+      "fn": 7,
+      "precision": 0.741,
+      "recall": 0.9637,
+      "f1": 0.8378
+    },
+    {
+      "entity_type": "PASSPORT",
+      "gt": 8,
+      "tp": 8,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "entity_type": "PASSWORD",
+      "gt": 56,
+      "tp": 55,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1.0,
+      "recall": 0.9821,
+      "f1": 0.991
+    },
+    {
+      "entity_type": "PERSON",
+      "gt": 489,
+      "tp": 489,
+      "fp": 15,
+      "fn": 0,
+      "precision": 0.9702,
+      "recall": 1.0,
+      "f1": 0.9849
+    },
+    {
+      "entity_type": "PHONE",
+      "gt": 102,
+      "tp": 102,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "entity_type": "RECOVERY_CODE",
+      "gt": 7,
+      "tp": 7,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "entity_type": "TAX_ID",
+      "gt": 7,
+      "tp": 7,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "entity_type": "TICKET_ID",
+      "gt": 67,
+      "tp": 67,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "entity_type": "USERNAME",
+      "gt": 0,
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    {
+      "entity_type": "USER_ID",
+      "gt": 6,
+      "tp": 6,
+      "fp": 7,
+      "fn": 0,
+      "precision": 0.4615,
+      "recall": 1.0,
+      "f1": 0.6316
+    }
+  ],
+  "trap_deep_probes": {
+    "restoration_prefix_collision": {
+      "total": 10,
+      "exact_roundtrip": 10,
+      "pass_rate": 1.0
+    },
+    "credential_quarantine": {
+      "total": 10,
+      "preserved": 10,
+      "pass_rate": 1.0
+    },
+    "first_party_retention": {
+      "total": 10,
+      "retained": 0,
+      "rate": 0.0
+    },
+    "third_party_protection": {
+      "total": 20,
+      "protected": 20,
+      "rate": 1.0
+    },
+    "public_entity_retention": {
+      "total": 16,
+      "retained": 12,
+      "rate": 0.75
+    }
+  },
+  "failure_summary": {
+    "top_fp_types": [
+      [
+        "ORGANIZATION",
+        65
+      ],
+      [
+        "PERSON",
+        15
+      ],
+      [
+        "API_KEY",
+        12
+      ],
+      [
+        "ACCESS_TOKEN",
+        10
+      ],
+      [
+        "LOCATION",
+        9
+      ],
+      [
+        "USER_ID",
+        7
+      ],
+      [
+        "DOB",
+        6
+      ],
+      [
+        "HEALTH_INSURANCE_ID",
+        1
+      ],
+      [
+        "CONNECTION_STRING",
+        1
+      ],
+      [
+        "USERNAME",
+        1
+      ],
+      [
+        "MEDICAL_RECORD",
+        1
+      ],
+      [
+        "DRIVER_LICENSE",
+        1
+      ]
+    ],
+    "top_fn_types": [
+      [
+        "ACCESS_TOKEN",
+        17
+      ],
+      [
+        "LOCATION",
+        12
+      ],
+      [
+        "CUSTOMER_ID",
+        9
+      ],
+      [
+        "DATE",
+        7
+      ],
+      [
+        "ORGANIZATION",
+        7
+      ],
+      [
+        "API_KEY",
+        5
+      ],
+      [
+        "ADDRESS",
+        2
+      ],
+      [
+        "PASSWORD",
+        1
+      ]
+    ],
+    "top_label_confusions": [
+      [
+        "ACCESS_TOKEN -> API_KEY",
+        11
+      ],
+      [
+        "CUSTOMER_ID -> USER_ID",
+        7
+      ],
+      [
+        "DATE -> DOB",
+        6
+      ],
+      [
+        "API_KEY -> ACCESS_TOKEN",
+        4
+      ],
+      [
+        "LOCATION -> ORGANIZATION",
+        3
+      ],
+      [
+        "LOCATION -> PERSON",
+        2
+      ],
+      [
+        "PASSWORD -> CONNECTION_STRING",
+        1
+      ],
+      [
+        "CUSTOMER_ID -> MEDICAL_RECORD",
+        1
+      ],
+      [
+        "ORGANIZATION -> PERSON",
+        1
+      ]
+    ],
+    "missed_block_count": 0,
+    "false_block_count": 0,
+    "leakage_count": 60
+  }
+}

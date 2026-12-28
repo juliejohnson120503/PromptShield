@@ -57,6 +57,10 @@ class EntityPolicySchema(BaseModel):
     decision: str = Field(..., description="Policy decision (MASK, RETAIN, USER_APPROVAL, REVIEW, BLOCK)")
     disclosure_allowed: bool = Field(..., description="Whether restoration in LLM output is permitted")
     rationale: str = Field(..., description="Human-readable explanation of the policy decision")
+    provenance: str = Field("TRUSTED_USER", description="Source provenance span (TRUSTED_USER, PASTED_EMAIL, PASTED_DOCUMENT, LOG_OR_CODE, QUOTED_CHAT)")
+    precedence_tier: Optional[str] = Field(None, description="Formal 8-tier policy precedence tier that resolved the decision")
+    ownership_label: Optional[str] = Field(None, description="Contextual ownership classification (FIRST_PARTY, THIRD_PARTY, PUBLIC, CREDENTIAL, UNKNOWN)")
+    is_uncertain: bool = Field(False, description="True when semantic entropy/margin triggered conservative abstention")
 
 
 # ── /analyze ─────────────────────────────────────────────────────────────────
@@ -85,6 +89,10 @@ class AnalyzeResponse(BaseModel):
     block_reason: Optional[str] = Field(None, description="Explanation when prompt is blocked by policy")
     has_insufficient_context: bool = Field(False, description="True if prompt lacks operational task context")
     context_warning: Optional[str] = Field(None, description="Actionable guidance when context is missing")
+    semantic_intent: Optional[str] = Field(None, description="Fine-grained Stage 3 semantic intent or AMBIGUOUS")
+    discourse_mode: Optional[str] = Field(None, description="Primary semantic discourse classification")
+    has_directive_injection: bool = Field(False, description="True if adversarial override/bypass injection was detected")
+    injection_reason: Optional[str] = Field(None, description="Summary of detected directive-injection cues")
 
 
 # ── /sanitize ────────────────────────────────────────────────────────────────
@@ -130,6 +138,10 @@ class SanitizeResponse(BaseModel):
     block_reason: Optional[str] = Field(None, description="Explanation when prompt is blocked by policy")
     has_insufficient_context: bool = Field(False, description="True if prompt lacks operational task context")
     context_warning: Optional[str] = Field(None, description="Actionable guidance when context is missing")
+    semantic_intent: Optional[str] = Field(None, description="Fine-grained Stage 3 semantic intent or AMBIGUOUS")
+    discourse_mode: Optional[str] = Field(None, description="Primary semantic discourse classification")
+    has_directive_injection: bool = Field(False, description="True if adversarial override/bypass injection was detected")
+    injection_reason: Optional[str] = Field(None, description="Summary of detected directive-injection cues")
 
 
 # ── /restore ─────────────────────────────────────────────────────────────────

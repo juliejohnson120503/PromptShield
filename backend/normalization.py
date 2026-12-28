@@ -45,21 +45,37 @@ INVISIBLE_CHARACTERS: Set[str] = {
 }
 
 HOMOGLYPH_MAP: Dict[str, str] = {
-    # Cyrillic lowercase to Latin
+    # Cyrillic lowercase to Latin (UTS #39 confusables)
     "\u0430": "a", "\u0441": "c", "\u0435": "e", "\u043e": "o", "\u0440": "p",
     "\u0445": "x", "\u0443": "y", "\u0456": "i", "\u0458": "j", "\u0455": "s",
-    "\u0432": "b", "\u0433": "r", "\u0451": "e",
+    "\u0432": "b", "\u0433": "r", "\u0451": "e", "\u043a": "k", "\u043c": "m",
+    "\u04bb": "h", "\u04cf": "l", "\u04af": "y", "\u045e": "y", "\u0501": "d",
+    "\u051b": "q", "\u051d": "w", "\u0454": "e",
     # Cyrillic uppercase to Latin
     "\u0410": "A", "\u0412": "B", "\u0421": "C", "\u0415": "E", "\u041d": "H",
     "\u0406": "I", "\u0408": "J", "\u041a": "K", "\u041c": "M", "\u041e": "O",
     "\u0420": "P", "\u0405": "S", "\u0422": "T", "\u0425": "X", "\u04ae": "Y",
+    "\u04c0": "I",
     # Greek uppercase to Latin
     "\u0391": "A", "\u0392": "B", "\u0395": "E", "\u0396": "Z", "\u0397": "H",
     "\u0399": "I", "\u039a": "K", "\u039c": "M", "\u039d": "N", "\u039f": "O",
-    "\u03a1": "P", "\u03a4": "T", "\u03a5": "Y", "\u03a7": "X",
-    # Greek lowercase to Latin
-    "\u03bf": "o", "\u03bd": "v", "\u03ba": "k", "\u03b9": "i", "\u03c1": "p",
-    "\u03c4": "t", "\u03c5": "u", "\u03c7": "x",
+    "\u03a1": "P", "\u03a4": "T", "\u03a5": "Y", "\u03a7": "X", "\u03f9": "C",
+    # Greek lowercase to Latin (complete UTS #39 lookalikes)
+    "\u03b1": "a", "\u03b3": "y", "\u03b5": "e", "\u03f5": "e", "\u03b7": "n",
+    "\u03b9": "i", "\u03ba": "k", "\u03f0": "k", "\u03bd": "v", "\u03bf": "o",
+    "\u03c1": "p", "\u03f1": "p", "\u03c2": "c", "\u03f2": "c", "\u03c4": "t",
+    "\u03c5": "u", "\u03c7": "x", "\u03c9": "w",
+    # Armenian & Cherokee exact Latin lookalikes (UTS #39)
+    "\u0570": "h", "\u0578": "n", "\u0581": "g", "\u0585": "o",
+    # IPA, small-caps & Latin-extended confusables
+    "\u0261": "g", "\u026a": "I", "\u029f": "L", "\u0280": "R", "\u028f": "Y",
+    "\u0274": "N", "\u0262": "G", "\u0131": "i", "\u0251": "a", "\u025b": "e",
+    "\u028b": "v", "\u0299": "B", "\u029c": "H",
+    "\u1d04": "c", "\u1d05": "d", "\u1d07": "e", "\u1d0a": "j", "\u1d0b": "k",
+    "\u1d0d": "m", "\u1d0f": "o", "\u1d18": "p", "\u1d1b": "t", "\u1d1c": "u",
+    "\u1d20": "v", "\u1d21": "w", "\u1d22": "z",
+    # Non-ASCII hyphen/minus dashes used to evade digit separators
+    "\u2010": "-", "\u2011": "-", "\u2212": "-",
 }
 
 

@@ -39,9 +39,14 @@ class PromptShieldCore:
         self.semantic_masker = SemanticMasker(mapping_store=self.mapping_store)  # Phase 4
         self.restorer = ResponseRestorer(mapping_store=self.mapping_store)  # Phase 5
         self.llm_provider: BaseLLMProvider = llm_provider or MockLLMProvider()
-        self.task_classifier = TaskClassifier()
-        self.context_analyzer = ContextAnalyzer()
+        self.task_classifier = TaskClassifier(use_neural=use_spacy)
+        self.context_analyzer = ContextAnalyzer(use_spacy=use_spacy, use_neural=use_spacy)
         self.policy_engine = PolicyEngine()
+
+    def prewarm(self) -> None:
+        """Warm NLP, GLiNER2, and SemanticEngine pipelines for predictable request latency."""
+        self.sanitize("Warmup prompt.", session_id="_prewarm")
+        self.clear_session("_prewarm")
 
     def analyze(self, prompt: str) -> List[DetectedEntity]:
         """
@@ -72,14 +77,15 @@ class PromptShieldCore:
         """
         if entities is None:
             entities = self.detector.detect(prompt)
-        task_type, conf, cues = self.task_classifier.classify(prompt, context_hint=context_hint)
+        task_detail = self.task_classifier.classify_detailed(prompt, context_hint=context_hint)
         return self.context_analyzer.analyze(
             prompt=prompt,
             entities=entities,
-            task_type=task_type,
-            task_confidence=conf,
-            task_cues=cues,
+            task_type=task_detail.task_type,
+            task_confidence=task_detail.confidence,
+            task_cues=task_detail.cues,
             context_hint=context_hint,
+            semantic_task_result=task_detail,
         )
 
     def evaluate_policy(

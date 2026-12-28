@@ -269,13 +269,24 @@ class RegexDetector:
         entities = []
         for pattern, label, conf in config.ACCESS_TOKEN_PATTERNS:
             for match in pattern.finditer(prompt):
-                raw = match.group(0)
+                if match.groups():
+                    raw = match.group(1)
+                    start, end = match.start(1), match.end(1)
+                else:
+                    raw = match.group(0)
+                    start, end = match.start(), match.end()
+                cleaned = raw.rstrip(".,;:?")
+                if not cleaned:
+                    continue
+                if len(cleaned) != len(raw):
+                    end = start + len(cleaned)
+                    raw = cleaned
                 entities.append(
                     DetectedEntity(
                         text=raw,
                         entity_type=EntityType.ACCESS_TOKEN,
-                        start=match.start(),
-                        end=match.end(),
+                        start=start,
+                        end=end,
                         normalized_value=normalize_entity_value(EntityType.ACCESS_TOKEN, raw),
                         confidence=conf,
                         source="regex",
@@ -479,7 +490,8 @@ class RegexDetector:
         for pattern, label, conf in config.CONNECTION_STRING_PATTERNS:
             for match in pattern.finditer(prompt):
                 raw = match.group(0)
-                raw_clean = raw.rstrip(".,;:")
+                strip_chars = ".,:" if label == "ado_net_dsn" else ".,;:"
+                raw_clean = raw.rstrip(strip_chars)
                 start = match.start()
                 end = start + len(raw_clean)
                 entities.append(

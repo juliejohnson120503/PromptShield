@@ -60,15 +60,25 @@ from backend import entity_validators as validators
 logger = logging.getLogger(__name__)
 
 
+def _clause_window(prompt: str, start: int, end: int, back: int = 55, fwd: int = 35) -> Tuple[str, str, str]:
+    """Return (pre_clause, post_clause, combined_clause) bounded by sentence/conjunction/comma-after-digit boundaries."""
+    raw_pre = prompt[max(0, start - back):start]
+    raw_post = prompt[end:min(len(prompt), end + fwd)]
+    pre_clause = re.split(r"(?:[.;\n]|(?<=\d),\s*|\b(?:and|or|but|while|whereas)\b)", raw_pre)[-1]
+    post_clause = re.split(r"(?:[.;\n]|\b(?:and|or|but|while|whereas)\b)", raw_post)[0]
+    return pre_clause, post_clause, f"{pre_clause} {post_clause}".strip()
 def _is_descriptor_label(ent: DetectedEntity, prompt: str, all_candidates: List[DetectedEntity]) -> bool:
     """
-    Check if an entity is a sensitive field descriptor word (e.g. MAC, IBAN, BIC, SWIFT)
+    Check if an entity is a sensitive field descriptor word (e.g. MAC, IBAN, BIC, SWIFT, DOB, SSN, PIN)
     functioning as a label rather than an actual sensitive entity / organization.
     Narrow contextual check to avoid globally blacklisting legitimate organizations.
     """
-    LABEL_WORDS = {"MAC", "IBAN", "BIC", "SWIFT", "MRN", "HIN"}
-    clean_text = ent.text.strip().upper()
-    if clean_text not in LABEL_WORDS:
+    STRICT_LABEL_WORDS = {"MAC", "IBAN", "BIC", "SWIFT", "MRN", "HIN", "SOCIAL SECURITY"}
+    EXTENDED_LABEL_WORDS = {"DOB", "SSN", "PIN", "CVV", "OTP", "TIN", "EIN", "VAT"}
+    ALL_LABEL_WORDS = STRICT_LABEL_WORDS | EXTENDED_LABEL_WORDS
+
+    clean_text = ent.text.strip().rstrip(":").upper()
+    if clean_text not in ALL_LABEL_WORDS:
         return False
 
     start, end = ent.start, ent.end
@@ -77,18 +87,24 @@ def _is_descriptor_label(ent: DetectedEntity, prompt: str, all_candidates: List[
     after_text = prompt[end:end + 40].lower()
     before_text = prompt[max(0, start - 30):start].lower()
 
-    # Check if followed by descriptor markers: e.g. " address", " number", " id", " code", " is ", " :", " = ", " / "
-    # or preceded by "device ", "server ", "network ", "her ", "his ", "my ", "your ", "swift/"
-    is_label_context = bool(
-        re.match(r"^(?:\s*/\s*[a-z]+)?\s*(?:address|number|no\.?|id|code|member\s+id)?\s*(?:is|was|[:\-#=])\s*", after_text)
-        or re.search(r"\b(?:device|server|network|client|my|her|his|your|employee|user|swift/|swift\s*/\s*)\s*$", before_text)
-    )
+    if clean_text in STRICT_LABEL_WORDS:
+        is_label_context = bool(
+            re.match(r"^(?:\s*/\s*[a-z]+)?\s*(?:address|number|no\.?|id|code|member\s+id)?\s*(?:is|was|[:\-#=])\s*", after_text)
+            or re.search(r"\b(?:device|server|network|client|my|her|his|your|employee|user|swift/|swift\s*/\s*)\s*$", before_text)
+        )
+    else:
+        # For acronyms like DOB/SSN/PIN/CVV, require explicit delimiter/assignment or non-question value following
+        is_label_context = bool(
+            re.match(r"^(?:\s*/\s*[a-z]+)?\s*(?:number|no\.?|id|code)?\s*(?:is|was)?\s*[:\-#=]\s*", after_text)
+            or re.match(r"^\s+(?:is|was)\s+(?!\?)\S", after_text)
+        )
 
     # 2. Check if there is an adjacent target sensitive entity following within 50 characters
     adjacent_sensitive = any(
         0 <= other.start - end <= 50 and other.entity_type in (
             EntityType.MAC_ADDRESS, EntityType.BANK_ACCOUNT, EntityType.MEDICAL_RECORD,
-            EntityType.HEALTH_INSURANCE_ID, EntityType.NATIONAL_ID, EntityType.TAX_ID
+            EntityType.HEALTH_INSURANCE_ID, EntityType.NATIONAL_ID, EntityType.TAX_ID,
+            EntityType.DATE, EntityType.DOB, EntityType.PASSWORD, EntityType.CREDIT_CARD,
         )
         for other in all_candidates if other is not ent
     )
@@ -257,7 +273,15 @@ class EntityFusionEngine:
                         gap_text = prompt[current_end:next_ent.start]
                         is_valid_gap = bool(re.fullmatch(r"[,\s]*(?:\d{4,6}|[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})?[,\s]*", gap_text))
                         has_postal_nearby = bool(re.search(r"\b(?:\d{4,6}|[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})\b", prompt[current_start:min(len(prompt), current_start + 120)]))
-                        if is_valid_gap and has_postal_nearby and len(gap_text) <= 25 and next_ent.entity_type in (EntityType.LOCATION, EntityType.ADDRESS):
+                        is_city_loc_or_mislabeled_person = (
+                            next_ent.entity_type in (EntityType.LOCATION, EntityType.ADDRESS)
+                            or (
+                                next_ent.entity_type == EntityType.PERSON
+                                and gap_text.lstrip().startswith(",")
+                                and bool(re.match(r"^\s*,?\s*(?:[A-Za-z]{2}\s+)?(?:\d{5,6}(?:-\d{4})?|[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})\b", prompt[next_ent.end:next_ent.end + 30]))
+                            )
+                        )
+                        if is_valid_gap and has_postal_nearby and len(gap_text) <= 25 and is_city_loc_or_mislabeled_person:
                             absorbed_indices.add(j)
                             current_end = next_ent.end
                             current_text = prompt[current_start:current_end]
@@ -270,8 +294,8 @@ class EntityFusionEngine:
                         break
 
                 if current_end != ent.end:
-                    # Also absorb any trailing postal code digits directly following the address components
-                    post_match = re.match(r"^([,\s]+(?:\d{4,6}|[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}))\b", prompt[current_end:])
+                    # Also absorb any trailing state code + postal code digits directly following city component
+                    post_match = re.match(r"^((?:,\s*[A-Za-z]{2})?[,\s]+(?:\d{4,6}(?:-\d{4})?|[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}))\b", prompt[current_end:])
                     if post_match:
                         current_end += len(post_match.group(1))
                         current_text = prompt[current_start:current_end]
@@ -369,9 +393,9 @@ class EntityFusionEngine:
             if validators.is_excluded_token(ent.text):
                 continue
 
-            # Trim trailing generic team words from ORGANIZATION spans (e.g. "Infosys Support Team" -> "Infosys")
+            # Trim trailing generic team/ops suffixes from ORGANIZATION spans (e.g. "Infosys Support Team" -> "Infosys")
             if ent.entity_type == EntityType.ORGANIZATION:
-                for suffix in (" support team", " network team", " operations team", " security team", " team"):
+                for suffix in (" support team", " network team", " operations team", " security team", " team", " ops"):
                     if ent.text.lower().endswith(suffix):
                         prefix = ent.text[:-len(suffix)].rstrip()
                         if prefix.lower() in org_lookup or len(prefix) >= 3:
@@ -413,22 +437,120 @@ class EntityFusionEngine:
                     ent.entity_type = EntityType.ORGANIZATION
                     ent.normalized_value = normalize_entity_value(EntityType.ORGANIZATION, ent.text)
 
+            # Context-guided taxonomy disambiguation for ML / ambiguous predictions
+            if ent.entity_type == EntityType.DOB:
+                pre_dob, _, ctx_dob = _clause_window(prompt, ent.start, ent.end, back=55, fwd=35)
+                has_birth_cue = bool(re.search(
+                    r"(?i)\b(?:dob|d\.o\.b|birth\s*date|birthdate|date\s+of\s+birth|born\b|birthday|b-?day|age\b|years?\s+old)\b",
+                    ctx_dob,
+                ))
+                has_non_birth_cue = bool(re.search(
+                    r"(?i)\b(?:invoice|dated|contract|signed|expir\w*|due|log|created|updated|issued|audit|schedule\w*|meeting|deadline|hire[d]?|joined|started|effective|transaction|filing|report|release|renewal|valid\s+(?:until|thru|through)|from|since|before|after)\b",
+                    pre_dob,
+                ))
+                is_recent_non_birth_year = bool(re.search(r"\b20(?:2[0-9]|3[0-9])\b", ent.text))
+                if not has_birth_cue and (has_non_birth_cue or is_recent_non_birth_year):
+                    ent.entity_type = EntityType.DATE
+                    ent.normalized_value = normalize_entity_value(EntityType.DATE, ent.text)
+
+            elif ent.entity_type == EntityType.DATE:
+                pre_dob, _, _ = _clause_window(prompt, ent.start, ent.end, back=40, fwd=0)
+                if re.search(
+                    r"(?i)\b(?:dob|d\.o\.b\.?|date\s+of\s+birth|birth\s*date|birthdate|born(?:\s+on)?|birthday(?:\s+is)?)\s*(?:is|was|on|[:\-#=])?\s*$",
+                    pre_dob,
+                ):
+                    ent.entity_type = EntityType.DOB
+                    ent.normalized_value = normalize_entity_value(EntityType.DOB, ent.text)
+
+            if ent.source != "regex" and ent.entity_type in (EntityType.TAX_ID, EntityType.NATIONAL_ID):
+                _, _, ctx_id = _clause_window(prompt, ent.start, ent.end, back=50, fwd=25)
+                has_tax_cue = bool(re.search(r"(?i)\b(?:tax|tin|ein|itin|vat|gst|pan|irs|w-?2|1099|fiscal|permanent\s+account)\b", ctx_id))
+                has_nat_cue = bool(re.search(r"(?i)\b(?:ssn|social\s+security|national\s*(?:id|identification|insurance)|social\s+insurance|nin|sin|aadhaar|uidai|bsn|pesel|curp|cpf|citizen(?:ship)?\s*id)\b", ctx_id))
+                if ent.entity_type == EntityType.TAX_ID and not has_tax_cue and (
+                    has_nat_cue or re.fullmatch(r"\d{3}[-\s]\d{2}[-\s]\d{4}", ent.text.strip())
+                ):
+                    ent.entity_type = EntityType.NATIONAL_ID
+                    ent.normalized_value = normalize_entity_value(EntityType.NATIONAL_ID, ent.text)
+                elif ent.entity_type == EntityType.NATIONAL_ID and has_tax_cue and not has_nat_cue:
+                    ent.entity_type = EntityType.TAX_ID
+                    ent.normalized_value = normalize_entity_value(EntityType.TAX_ID, ent.text)
+
+            if ent.source != "regex" and ent.entity_type in (EntityType.API_KEY, EntityType.ACCESS_TOKEN):
+                pre_tok = prompt[max(0, ent.start - 35):ent.start]
+                if ent.entity_type == EntityType.API_KEY and re.search(
+                    r"(?i)\b(?:bearer|access[_ -]?token|oauth(?:2)?|session[_ -]?token|auth[_ -]?token|refresh[_ -]?token|id[_ -]?token|jwt)\b",
+                    pre_tok,
+                ) and not re.search(r"(?i)\bapi[_ -]?key\b", pre_tok):
+                    ent.entity_type = EntityType.ACCESS_TOKEN
+                    ent.normalized_value = normalize_entity_value(EntityType.ACCESS_TOKEN, ent.text)
+                elif ent.entity_type == EntityType.ACCESS_TOKEN and re.search(
+                    r"(?i)\b(?:api[_ -]?key|secret[_ -]?key|client[_ -]?secret)\b",
+                    pre_tok,
+                ) and not re.search(r"(?i)\b(?:bearer|access[_ -]?token|oauth|jwt)\b", pre_tok):
+                    ent.entity_type = EntityType.API_KEY
+                    ent.normalized_value = normalize_entity_value(EntityType.API_KEY, ent.text)
+
+            if ent.source != "regex" and ent.entity_type in (EntityType.USERNAME, EntityType.USER_ID):
+                pre_usr = prompt[max(0, ent.start - 30):ent.start]
+                if ent.entity_type == EntityType.USERNAME and (
+                    re.match(r"^(?:USER|UID|USR)[-_]\S", ent.text, re.IGNORECASE)
+                    or (re.search(r"(?i)\b(?:user\s*id|uid|account\s*id|employee\s*id|member\s*id)\b", pre_usr)
+                        and not re.search(r"(?i)\busername\b", pre_usr))
+                ):
+                    ent.entity_type = EntityType.USER_ID
+                    ent.normalized_value = normalize_entity_value(EntityType.USER_ID, ent.text)
+                elif ent.entity_type == EntityType.USER_ID and (
+                    ent.text.startswith("@")
+                    or (re.search(r"(?i)\b(?:username|user\s*handle|handle|login\s*name|screen\s*name)\b", pre_usr)
+                        and not re.search(r"(?i)\b(?:user\s*id|uid|account\s*id)\b", pre_usr))
+                ):
+                    ent.entity_type = EntityType.USERNAME
+                    ent.normalized_value = normalize_entity_value(EntityType.USERNAME, ent.text)
+
             # Reclassify ticket/authorization prefixes falsely tagged as DRIVER_LICENSE by neural NER
-            if ent.entity_type == EntityType.DRIVER_LICENSE and re.match(r"^(?:TKT|TICKET|SR|INC|CASE|DOCK|LIC)[-_]\d+$", ent.text, re.IGNORECASE):
+            if ent.entity_type == EntityType.DRIVER_LICENSE and re.match(r"^(?:TKT|TICKET|SR|INC|CASE|DOCK|LIC|CLM|JIRA|OPS)[-_]\d+$", ent.text, re.IGNORECASE):
                 ent.entity_type = EntityType.TICKET_ID
                 ent.normalized_value = normalize_entity_value(EntityType.TICKET_ID, ent.text)
 
-            # Format validation for CREDIT_CARD
-            if ent.entity_type == EntityType.CREDIT_CARD and not validators.validate_credit_card(ent.text):
-                continue
+            # Format validation for CREDIT_CARD (unpack tuple properly!)
+            if ent.entity_type == EntityType.CREDIT_CARD:
+                is_valid_cc, cleaned_cc = validators.validate_credit_card(ent.text)
+                if not is_valid_cc:
+                    continue
+                if cleaned_cc != ent.text:
+                    shift = ent.text.find(cleaned_cc)
+                    if shift != -1:
+                        ent.start += shift
+                    ent.text = cleaned_cc
+                    ent.end = ent.start + len(cleaned_cc)
+                    ent.normalized_value = normalize_entity_value(EntityType.CREDIT_CARD, ent.text)
 
             # Format validation for PHONE
             if ent.entity_type == EntityType.PHONE:
                 before_window = prompt[max(0, ent.start - 25):ent.start].lower()
                 if re.search(r"\brouting\s*(?:number|no\.?|#)?\s*$", before_window):
                     continue
-                if not validators.validate_phone(ent.text):
+                if not validators.validate_phone(ent.text, prompt=prompt, start=ent.start):
                     continue
+
+            # Format validation for PASSWORD, API_KEY, RECOVERY_CODE, TAX_ID, ORGANIZATION
+            if ent.entity_type == EntityType.PASSWORD and not validators.validate_password(ent.text, source=ent.source, prompt=prompt, start=ent.start, end=ent.end):
+                continue
+
+            if ent.entity_type in (EntityType.API_KEY, EntityType.ACCESS_TOKEN) and not validators.validate_api_key(ent.text, prompt=prompt, end=ent.end, source=ent.source):
+                continue
+
+            if ent.entity_type == EntityType.RECOVERY_CODE and not validators.validate_recovery_code(ent.text):
+                continue
+
+            if ent.entity_type == EntityType.TAX_ID and not validators.validate_tax_id(ent.text, prompt=prompt, start=ent.start):
+                continue
+
+            if ent.entity_type == EntityType.ORGANIZATION and not validators.validate_organization(ent.text, source=ent.source, org_lookup=org_lookup):
+                continue
+
+            if ent.entity_type == EntityType.ADDRESS and not validators.validate_address(ent.text, source=ent.source):
+                continue
 
             # Format validation for LOCATION
             if ent.entity_type == EntityType.LOCATION and not validators.validate_location(ent.text):
@@ -452,8 +574,11 @@ class EntityFusionEngine:
                         continue
 
             # Format validation for project-specific IDs and usernames
-            if ent.entity_type in (EntityType.CUSTOMER_ID, EntityType.ORDER_ID, EntityType.TICKET_ID, EntityType.USER_ID, EntityType.USERNAME):
+            if ent.entity_type in (EntityType.CUSTOMER_ID, EntityType.ORDER_ID, EntityType.TICKET_ID, EntityType.USER_ID):
                 if not validators.validate_structured_id(ent.text, prompt, ent.start):
+                    continue
+            if ent.entity_type == EntityType.USERNAME:
+                if not validators.validate_username(ent.text, prompt, ent.start):
                     continue
 
             # Format validation for DATE
@@ -492,7 +617,8 @@ class EntityFusionEngine:
                     "involving", "regarding", "concerning", "about", "from", "with", "for", "to", "at", "by",
                     "order", "ticket", "user", "customer", "the", "a", "an",
                     "dear", "email", "mail", "contact", "call", "reach", "send", "tell", "attn", "attention",
-                    "update", "delete", "deploy", "check", "fetch", "prepare", "myself", "im", "i'm",
+                    "update", "delete", "deploy", "check", "fetch", "prepare", "summarize", "compare",
+                    "convert", "explain", "describe", "analyze", "debug", "review", "myself", "im", "i'm",
                 }
                 words = ent.text.split(None, 1)
                 if len(words) > 1 and words[0].lower() in CONNECTOR_WORDS:
@@ -527,6 +653,34 @@ class EntityFusionEngine:
 
             # Clean PERSON entities
             if ent.entity_type == EntityType.PERSON:
+                # Trim two-word personal self-introduction prefixes (e.g. "i am miriam haddad" -> "miriam haddad")
+                intro_m = re.match(r"(?i)^(?:i\s+am|my\s+name\s+is|name\s+is|this\s+is)\s+(.+)$", ent.text)
+                if intro_m:
+                    trimmed_intro = intro_m.group(1).lstrip()
+                    shift = ent.text.find(trimmed_intro, len(ent.text) - len(intro_m.group(1)))
+                    if shift != -1:
+                        ent.start += shift
+                        ent.text = trimmed_intro
+                        ent.normalized_value = normalize_entity_value(EntityType.PERSON, ent.text)
+
+                # Trim trailing descriptor acronym inadvertently absorbed onto a name (e.g. "Arlo Halvorsen IBAN")
+                words_p = ent.text.split()
+                if len(words_p) >= 2 and words_p[-1].rstrip(".,:").upper() in {
+                    "IBAN", "BIC", "SWIFT", "MRN", "HIN", "DOB", "SSN", "TIN", "EIN", "CVV", "PIN", "OTP"
+                }:
+                    post_p = prompt[ent.end:ent.end + 40]
+                    if re.match(r"^\s*(?:[:=#\-]?\s*[A-Za-z0-9]|\b(?:is|was|number|no\.?|id|code)\b)", post_p, re.IGNORECASE):
+                        trimmed_desc = ent.text[:ent.text.rfind(words_p[-1])].rstrip()
+                        if len(trimmed_desc) >= 2:
+                            ent.text = trimmed_desc
+                            ent.end = ent.start + len(trimmed_desc)
+                            ent.normalized_value = normalize_entity_value(EntityType.PERSON, ent.text)
+
+                # Reject unconstrained multi-word all-lowercase Presidio dictionary FPs (e.g. "granny smith") lacking person context
+                if ent.source == "presidio" and ent.text.islower() and len(ent.text.split()) >= 2:
+                    ctx_win = prompt[max(0, ent.start - 35):min(len(prompt), ent.end + 35)]
+                    if not re.search(r"(?i)\b(?:name|names|my|i\s+am|i'm|i\s+m|myself|dear|from|for|client|customer|patient|user|colleague|email|phone|tel|call|contact|@)\b", ctx_win):
+                        continue
                 is_valid, cleaned_p = validators.validate_person(ent.text)
                 if not is_valid or validators.is_excluded_token(cleaned_p):
                     continue
@@ -541,11 +695,48 @@ class EntityFusionEngine:
                         ent.start = offset_shift
                     ent.text = trimmed
                     ent.end = ent.start + len(trimmed)
-            # Strip trailing sentence punctuation from entities (preserving corporate 'Inc.' and password '!')
+            # Clean ORGANIZATION possessive clitic ('s / ’s) when NER attaches it to a person's name
+            # or a personal possession phrase (e.g. "Anders Nygaard's phone" -> "Anders Nygaard"),
+            # while preserving verified orgs like "McDonald's" and ordinary corporate possessives.
+            if ent.entity_type == EntityType.ORGANIZATION:
+                poss_m = re.search(r"(['’]s?)$", ent.text)
+                if poss_m:
+                    from backend.known_entities_resolver import get_resolver
+                    _resolver = get_resolver()
+                    ent_low = ent.text.lower().strip()
+                    stem = ent.text[:poss_m.start()].rstrip()
+                    has_person_twin = any(
+                        p.entity_type == EntityType.PERSON
+                        and p.start == ent.start
+                        and p.text.lower() == stem.lower()
+                        for p in merged_person_cands
+                    )
+                    has_possessed_pii_noun = bool(
+                        re.match(
+                            r"(?i)^\s+(?:phone|email|address|account|card|password|ssn|passport|license|id|name|salary|record|son|daughter|wife|husband|manager)\b",
+                            prompt[ent.end:ent.end + 30],
+                        )
+                    )
+                    if (
+                        len(stem) >= 2
+                        and ent_low not in org_lookup
+                        and not _resolver.is_verified_public_org(ent_low)
+                        and (has_person_twin or has_possessed_pii_noun)
+                    ):
+                        ent.text = stem
+                        ent.end = ent.start + len(stem)
+                        ent.normalized_value = normalize_entity_value(ent.entity_type, ent.text)
+
+            # Strip trailing sentence punctuation from entities (preserving corporate abbreviations, password '!', and ADO.NET ';')
             while ent.text:
-                if ent.entity_type == EntityType.ORGANIZATION and ent.text.endswith("Inc."):
+                if ent.entity_type == EntityType.ORGANIZATION and re.search(
+                    r"(?i)\b(?:inc|corp|ltd|co|pvt|pty|llc|llp|gmbh|assoc|bros|intl|mfg|labs|tech|sys)\.$",
+                    ent.text,
+                ):
                     break
                 if ent.entity_type == EntityType.PASSWORD and ent.text[-1] == "!":
+                    break
+                if ent.entity_type == EntityType.CONNECTION_STRING and ent.detector == "regex_ado_net_dsn" and ent.text[-1] == ";":
                     break
                 if ent.text[-1] in ".,!?;:":
                     ent.text = ent.text[:-1]
@@ -599,12 +790,19 @@ class EntityFusionEngine:
         resolved = self._resolve_overlaps(merged)
 
         # --- Step 2.5: ADDRESS subsumption ---
-        # Suppress any LOCATION whose span is contained inside an accepted ADDRESS containing postal digits
+        # Suppress LOCATION, PERSON (e.g. city misclassified as person), or unverified ORGANIZATION
+        # strictly contained inside an accepted ADDRESS containing postal digits
         address_spans = [(e.start, e.end) for e in resolved if e.entity_type == EntityType.ADDRESS and re.search(r"\d{4,6}|[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}", e.text)]
         if address_spans:
             resolved = [
                 e for e in resolved
-                if not (e.entity_type == EntityType.LOCATION and any(a_start <= e.start and e.end <= a_end for a_start, a_end in address_spans))
+                if not (
+                    (
+                        e.entity_type in (EntityType.LOCATION, EntityType.PERSON)
+                        or (e.entity_type == EntityType.ORGANIZATION and e.text.lower() not in org_lookup)
+                    )
+                    and any(a_start <= e.start and e.end <= a_end for a_start, a_end in address_spans)
+                )
             ]
 
         # --- Step 3: sort by start offset ---

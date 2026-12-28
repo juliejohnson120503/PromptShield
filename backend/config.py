@@ -49,15 +49,12 @@ COMMON_EXCLUDED_TOKENS: Set[str] = {
     "project", "database", "server", "meeting", "architecture", "report",
     "organization", "organizations", "company", "companies", "department", "departments",
     "model", "models", "dataset", "datasets", "pattern", "patterns", "task", "tasks",
-    "package", "replacement", "courier", "bank", "discover", "computer science", "vp", "devops",
-    "diagnostic", "notary", "inquire", "dbuser", "quantum", "mitochondria",
-    "adenosine triphosphate", "oxidative phosphorylation", "deoxyribonucleic acid",
-    # Spurious terms falsely detected as named entities or locations
-    "algorithm", "algorithms", "pythagorean", "brown fox", "dog", "fox",
-    "annual", "beneficiary iban", "notify", "eur", "usd", "inr", "gbp", "alpha", "indian",
-    "oauth", "gtc", "claude", "michaelis", "menten", "michaelis-menten",
+    "package", "replacement", "bank", "computer science", "vp", "devops",
+    # Currency codes & common domain nouns falsely tagged as NER entities
+    "algorithm", "algorithms", "eur", "usd", "inr", "gbp", "alpha", "indian",
+    "oauth", "claude",
     # Imperative verbs, abbreviations and PII labels falsely detected as entities
-    "kyc", "p@ssword", "pan card", "parliament", "contact", "reach", "call", "compute", "software",
+    "kyc", "p@ssword", "pan card", "contact", "reach", "call", "compute", "software",
 }
 
 
@@ -86,13 +83,7 @@ KNOWN_ORGANIZATIONS: Set[str] = {
     "IIT Bombay", "IIT Delhi", "IIT Madras", "BITS Pilani",
     "Zoho", "Freshworks", "Razorpay", "Flipkart", "Swiggy", "Zomato",
     "HCL Technologies", "Tech Mahindra", "L&T Infotech", "Mphasis",
-    # Enterprise & benchmark org additions
-    "Aramco", "Autodesk", "Eni", "Lockheed Martin", "Skadden", "Standard Bank",
-    "Charité", "Santander", "Datadog", "Blue Origin", "World Health Organization",
-    "Berkshire Hathaway", "Taiwan Semiconductor Manufacturing Company", "TSMC",
-    "United Nations General Assembly", "European Central Bank", "World Bank",
-    "Federal Reserve", "International Monetary Fund", "IMF", "European Union", "EU", "Lufthansa",
-    "NVIDIA", "Redis", "Jenkins",
+    "NVIDIA", "Jenkins",
 }
 
 KNOWN_LOCATIONS: Set[str] = {
@@ -120,7 +111,6 @@ KNOWN_LOCATIONS: Set[str] = {
     "Noida", "Gurgaon", "Gurugram", "Goa", "Mysore", "Mysuru",
     "Kerala", "Tamil Nadu", "Karnataka", "Maharashtra", "Gujarat",
     "Rajasthan", "West Bengal", "Uttar Pradesh", "Madhya Pradesh",
-    "Marylebone", "Springfield", "Waterloo", "Torquay", "Cape Canaveral",
     "UAE", "United Arab Emirates",
 }
 
@@ -232,10 +222,10 @@ API_KEY_PATTERNS: List[Tuple[re.Pattern, str, float]] = [
         "aws_access_key",
         0.98,
     ),
-    # Generic Key/Secret assignment: api_key = "...", token: '...'
+    # Generic Key/Secret assignment: api_key = "...", secret_token: '...'
     (
         re.compile(
-            r"(?i)\b(?:api[_-]?key|secret[_-]?token|auth[_-]?token|access[_-]?token)"
+            r"(?i)\b(?:api[_-]?key|secret[_-]?key|secret[_-]?token|client[_-]?secret)"
             r"\s*[:=]\s*['\"]?([A-Za-z0-9_\-\.]{16,})['\"]?"
         ),
         "generic_key_assignment",
@@ -247,27 +237,15 @@ API_KEY_PATTERNS: List[Tuple[re.Pattern, str, float]] = [
         "sendgrid_api_key",
         0.99,
     ),
-    # Slack tokens: xoxb-..., xoxp-...
-    (
-        re.compile(r"\bxox[baprs]-[A-Za-z0-9_\-]{10,}\b"),
-        "slack_token",
-        0.99,
-    ),
     # Anthropic API key: sk-ant-...
     (
         re.compile(r"\bsk-ant-[A-Za-z0-9_\-]{20,}\b"),
         "anthropic_api_key",
         0.99,
     ),
-    # Bearer tokens
-    (
-        re.compile(r"(?i)\bbearer\s+([A-Za-z0-9_\-\.]{20,})\b"),
-        "bearer_token",
-        0.93,
-    ),
 ]
 
-# JWT token (three base64url segments separated by dots)
+# JWT, OAuth, Bearer, Slack, and platform access tokens
 ACCESS_TOKEN_PATTERNS: List[Tuple[re.Pattern, str, float]] = [
     (
         re.compile(
@@ -275,6 +253,38 @@ ACCESS_TOKEN_PATTERNS: List[Tuple[re.Pattern, str, float]] = [
         ),
         "jwt_token",
         0.97,
+    ),
+    # Slack tokens: xoxb-..., xoxp-...
+    (
+        re.compile(r"\bxox[baprs]-[A-Za-z0-9_\-]{10,}\b"),
+        "slack_token",
+        0.99,
+    ),
+    # GitLab / HuggingFace access tokens
+    (
+        re.compile(r"\bglpat-[A-Za-z0-9_\-]{16,}\b"),
+        "gitlab_pat",
+        0.99,
+    ),
+    (
+        re.compile(r"\bhf_[A-Za-z0-9]{20,}\b"),
+        "hf_token",
+        0.99,
+    ),
+    # Bearer tokens
+    (
+        re.compile(r"(?i)\bbearer\s+([A-Za-z0-9_\-\.=]{16,})\b"),
+        "bearer_token",
+        0.94,
+    ),
+    # Explicit access / auth / oauth / refresh token assignments
+    (
+        re.compile(
+            r"(?i)\b(?:access[_-]?token|auth[_-]?token|oauth[_-]?token|refresh[_-]?token|session[_-]?token|id[_-]?token)"
+            r"\s*[:=]\s*['\"]?([A-Za-z0-9_\-\.=]{14,})['\"]?"
+        ),
+        "access_token_assignment",
+        0.95,
     ),
 ]
 
@@ -421,14 +431,26 @@ MAC_ADDRESS_PATTERNS: List[Tuple[re.Pattern, str, float]] = [
 # CONNECTION STRING / DATABASE CREDENTIAL URI
 # ============================================================
 CONNECTION_STRING_PATTERNS: List[Tuple[re.Pattern, str, float]] = [
+    # RFC 3986 database / cache / broker URI (supports empty-username e.g. redis://:secret@host)
     (
         re.compile(
-            r"\b(?:postgresql|postgres|mysql|mongodb|mongodb\+srv|redis|rediss|mssql|oracle)://"
-            r"(?:[^\s:@/]+:[^\s:@/]+@)?[^\s/:]+(?::\d+)?(?:/[^\s?#]*)?(?:\?[^\s#]*)?",
+            r"\b(?:postgresql|postgres|mysql|mongodb|mongodb\+srv|redis|rediss|mssql|oracle|amqp|amqps|sqlite)://"
+            r"(?:[^\s:@/]*:[^\s@/]+@)?[^\s/:]+(?::\d+)?(?:/[^\s?#]*)?(?:\?[^\s#]*)?",
             re.IGNORECASE,
         ),
         "connection_string",
         1.00,
+    ),
+    # ADO.NET / ODBC semicolon-delimited key-value DSN containing server/host and password
+    (
+        re.compile(
+            r"(?i)\b(?:Server|Data\s+Source|Host)\s*=\s*[^\s;\n][^;\n]*;"
+            r"(?:\s*[A-Za-z][A-Za-z0-9_ ]{0,24}=\s*[^;\n]*;)*"
+            r"\s*(?:Password|Pwd)\s*=\s*[^\s;\n]+"
+            r"(?:\s*;\s*[A-Za-z][A-Za-z0-9_ ]{0,24}=\s*[^;\n]+)*;?"
+        ),
+        "ado_net_dsn",
+        0.99,
     ),
 ]
 
@@ -436,11 +458,16 @@ CONNECTION_STRING_PATTERNS: List[Tuple[re.Pattern, str, float]] = [
 # MEDICAL IDENTIFIERS (MRN, HEALTH INSURANCE ID)
 # ============================================================
 MEDICAL_RECORD_PATTERNS: List[Tuple[re.Pattern, str, float]] = [
-    # Explicit prefix e.g. MRN-84729163, MRN_12345678
+    # Explicit prefix e.g. MRN-84729163, MRN_12345678, MED-381920
     (
-        re.compile(r"\bMRN[-_ ][A-Za-z0-9]{6,16}\b", re.IGNORECASE),
+        re.compile(r"\bMRN[-_ ][A-Za-z0-9]{6,16}(?:-[A-Za-z0-9]{1,8})?\b", re.IGNORECASE),
         "mrn_prefix",
         0.98,
+    ),
+    (
+        re.compile(r"\bMED[-_](?=[A-Za-z0-9\-]{5,18}\b)(?=[A-Za-z0-9\-]*\d)[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\b", re.IGNORECASE),
+        "med_prefix",
+        0.96,
     ),
     # Contextual introduction
     (
@@ -453,16 +480,22 @@ MEDICAL_RECORD_PATTERNS: List[Tuple[re.Pattern, str, float]] = [
 ]
 
 HEALTH_INSURANCE_PATTERNS: List[Tuple[re.Pattern, str, float]] = [
-    # Explicit prefix e.g. HIN-72819456
+    # Explicit prefix e.g. HIN-72819456 or space-separated HIN 72819456
     (
-        re.compile(r"\bHIN[-_ ][A-Za-z0-9]{6,16}\b", re.IGNORECASE),
+        re.compile(r"\bHIN[-_ ][A-Za-z0-9]{6,16}(?:-[A-Za-z0-9]{1,8})?\b", re.IGNORECASE),
         "hin_prefix",
         0.98,
+    ),
+    # Hyphen/underscore health insurance prefixes requiring digits (supports suffix segments e.g. HIC-904821-B)
+    (
+        re.compile(r"\b(?:HIC|HI)[-_](?=[A-Za-z0-9\-]{4,18}\b)(?=[A-Za-z0-9\-]*\d)[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\b", re.IGNORECASE),
+        "hic_prefix",
+        0.96,
     ),
     # Contextual introduction
     (
         re.compile(
-            r"(?i)\b(?:health\s+insurance\s+(?:member\s+)?(?:id|number|no\.?|#)|insurance\s+member\s+(?:id|number|no\.?|#))\s*(?:is|as|[:\-#=])?\s*([A-Za-z0-9_\-]{6,20})\b"
+            r"(?i)\b(?:(?:health|medical)\s+insurance(?:\s+(?:member|subscriber|policy))?\s*(?:id|number|no\.?|#)|insurance\s+(?:member|policy)\s*(?:id|number|no\.?|#))\s*(?:is|as|[:\-#=])?\s*([A-Za-z0-9_\-]*\d[A-Za-z0-9_\-]*)\b"
         ),
         "health_insurance_contextual",
         0.95,
@@ -475,7 +508,7 @@ HEALTH_INSURANCE_PATTERNS: List[Tuple[re.Pattern, str, float]] = [
 GOVERNMENT_ID_PATTERNS: List[Tuple[re.Pattern, str, float, str]] = [
     # Passport contextual
     (
-        re.compile(r"(?i)\bpassport(?:\s+(?:number|no\.?|#))?\s*(?:is|as|[:\-#=])?\s*([A-Za-z0-9]{8,12})\b"),
+        re.compile(r"(?i)\bpassport(?:\s+(?:number|no\.?|#|id))?\s*(?:is|as|[:\-#=])?\s*([A-Za-z0-9\-]{7,15})\b"),
         "passport_contextual",
         0.98,
         "PASSPORT",
@@ -495,6 +528,15 @@ GOVERNMENT_ID_PATTERNS: List[Tuple[re.Pattern, str, float, str]] = [
         "indian_dl_contextual",
         0.98,
         "DRIVER_LICENSE",
+    ),
+    # US SSN / National Insurance / Social Insurance contextual -> NATIONAL_ID
+    (
+        re.compile(
+            r"(?i)\b(?:ssn|social\s+security(?:\s+(?:number|no\.?|#))?|national\s+insurance(?:\s+(?:number|no\.?|#))?|social\s+insurance(?:\s+(?:number|no\.?|#))?)\s*(?:is|as|[:\-#=])?\s*(\d{3}[-\s]?\d{2}[-\s]?\d{4}|(?=[A-Za-z0-9\-]*\d)[A-Za-z0-9\-]{8,20})\b"
+        ),
+        "ssn_national_id_contextual",
+        0.98,
+        "NATIONAL_ID",
     ),
     # Aadhaar / National ID with aliases (adhr, adhar, aadhar, uidai, uid)
     (
@@ -598,9 +640,9 @@ ID_PATTERNS: List[Tuple[re.Pattern, str, float]] = [
         "customer_id",
         0.90,
     ),
-    # TICKET_ID: explicit prefix format (e.g. TKT-99182, TICKET-1042, SR-9912, INC-8821, CASE-44019, DOCK-99214, LIC-99120)
+    # TICKET_ID: explicit prefix format (e.g. TKT-99182, TICKET-1042, SR-9912, INC-8821, CASE-44019, DOCK-99214, LIC-99120, CLM-1042, JIRA-201, OPS-309)
     (
-        re.compile(r"\b(?:TKT|TICKET|SR|INC|CASE|DOCK|LIC)[-_](?=[A-Za-z0-9]{3,16}\b)[A-Za-z0-9]*\d[A-Za-z0-9]*\b", re.IGNORECASE),
+        re.compile(r"\b(?:TKT|TICKET|SR|INC|CASE|DOCK|LIC|CLM|JIRA|OPS)[-_](?=[A-Za-z0-9]{3,16}\b)[A-Za-z0-9]*\d[A-Za-z0-9]*\b", re.IGNORECASE),
         "ticket_id",
         0.95,
     ),
@@ -628,14 +670,15 @@ ID_PATTERNS: List[Tuple[re.Pattern, str, float]] = [
 # PHYSICAL / POSTAL ADDRESS
 # ============================================================
 ADDRESS_PATTERNS: List[Tuple[re.Pattern, str, float]] = [
-    # Full postal address with street number, street designator, optional localities, and 5-6 digit PIN/postal code
-    # e.g., "24 MG Road, Kochi, Kerala 682016" or "120 Nehru Marg, Pune, Maharashtra 411001"
+    # Full postal address with street number, street designator (supports lowercase street names when postal code is present), optional localities, and 5-6 digit PIN/postal code
+    # e.g., "24 MG Road, Kochi, Kerala 682016" or "1590 alder creek blvd, duluth, mn 55802"
     (
         re.compile(
             r"(?<![-A-Za-z0-9/])\b\d{1,5}(?:[/-]\d{1,5})?[A-Za-z]?\s+"
-            r"(?:(?:(?![a-z])[A-Za-z0-9\'-]+|\d+(?:st|nd|rd|th)?)\s+){1,4}"
-            r"(?:Road|Rd\.?|Street|St\.?|Avenue|Ave\.?|Lane|Ln\.?|Drive|Dr\.?|Boulevard|Blvd\.?|Marg|Nagar|Colony|Sector|Bazaar|Cross|Main|Way|Place)\b"
-            r"(?:,\s*[A-Za-z0-9\s\'-]+){0,4}(?:,\s*|\s+)\b\d{5,6}\b",
+            r"(?!\s*(?:years?|months?|weeks?|days?|hours?|minutes?|seconds?|percent|px|mb|gb|ms)\b)"
+            r"(?:[A-Za-z0-9\'-]+\s+){1,4}"
+            r"(?i:(?:Road|Rd\.?|Street|St\.?|Avenue|Ave\.?|Lane|Ln\.?|Drive|Dr\.?|Boulevard|Blvd\.?|Terrace|Ter\.?|Parkway|Pkwy\.?|Court|Ct\.?|Ridge|Crossing|Xing\.?|Hollow|Circle|Cir\.?|Trail|Trl\.?|Loop|Plaza|Plz\.?|Square|Sq\.?|Highway|Hwy\.?|Crescent|Cres\.?|Marg|Nagar|Colony|Sector|Bazaar|Cross|Main|Way|Place))\b"
+            r"(?:,\s*[A-Za-z0-9\s\'-]+){0,4}(?:,\s*|\s+)\b\d{5,6}(?:-\d{4})?\b",
         ),
         "address_with_postal_code",
         0.96,
@@ -645,7 +688,7 @@ ADDRESS_PATTERNS: List[Tuple[re.Pattern, str, float]] = [
         re.compile(
             r"(?<![-A-Za-z0-9/])\b\d{1,5}(?:[/-]\d{1,5})?[A-Za-z]?\s+"
             r"(?:(?:(?![a-z])[A-Za-z0-9\'-]+|\d+(?:st|nd|rd|th)?)\s+){1,4}"
-            r"(?:Road|Rd\.?|Street|St\.?|Avenue|Ave\.?|Lane|Ln\.?|Drive|Dr\.?|Boulevard|Blvd\.?|Marg|Nagar|Colony|Sector|Bazaar|Cross|Main|Way|Place)\b",
+            r"(?:Road|Rd\.?|Street|St\.?|Avenue|Ave\.?|Lane|Ln\.?|Drive|Dr\.?|Boulevard|Blvd\.?|Terrace|Ter\.?|Parkway|Pkwy\.?|Court|Ct\.?|Ridge|Crossing|Xing\.?|Circle|Cir\.?|Trail|Trl\.?|Plaza|Plz\.?|Highway|Hwy\.?|Marg|Nagar|Colony|Sector|Bazaar|Cross|Main|Way|Place)\b",
         ),
         "street_address",
         0.90,
@@ -704,10 +747,10 @@ PRESIDIO_ENTITY_MAPPING: Dict[str, str] = {
     "LOCATION":         "LOCATION",
     "DATE_TIME":        "DATE",
     "NRP":              "PERSON",            # Nationality, religion, political group → broad PERSON
-    "MEDICAL_LICENSE":  "API_KEY",           # Professional IDs → credential-like
-    "US_SSN":           "USER_ID",
-    "US_DRIVER_LICENSE": "USER_ID",
-    "US_PASSPORT":      "USER_ID",
+    "MEDICAL_LICENSE":  "MEDICAL_RECORD",    # Practitioner/DEA medical license → medical record identifier
+    "US_SSN":           "NATIONAL_ID",
+    "US_DRIVER_LICENSE": "DRIVER_LICENSE",
+    "US_PASSPORT":      "PASSPORT",
     "US_BANK_NUMBER":   "BANK_ACCOUNT",
     "ORGANIZATION":     "ORGANIZATION",
     "CUSTOMER_ID":      "CUSTOMER_ID",
@@ -774,13 +817,14 @@ GLINER2_DEFAULT_THRESHOLD: float = 0.50
 
 # Full 42-label GLiNER2-PII taxonomy
 GLINER2_PII_LABELS: List[str] = [
-    # PERSON / NAMES
+    # PERSON / NAMES & ORGANIZATIONS
     "person",
     "full_name",
     "first_name",
     "middle_name",
     "last_name",
     "date_of_birth",
+    "organization",
     # CONTACT / ADDRESS
     "email",
     "phone_number",
@@ -834,6 +878,7 @@ GLINER2_ENTITY_MAPPING: Dict[str, str] = {
     "middle_name":              "PERSON",
     "last_name":                "PERSON",
     "date_of_birth":            "DOB",
+    "organization":             "ORGANIZATION",
     # CONTACT / ADDRESS
     "email":                    "EMAIL",
     "phone_number":             "PHONE",

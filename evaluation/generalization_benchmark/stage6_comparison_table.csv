@@ -1,0 +1,6 @@
+split,system,det_precision,det_recall,det_f1,decision_acc,privacy_leakage_rate,cred_leakage_rate,over_masking_rate,public_over_masking_rate,benign_false_block_rate,paraphrase_consistency,inj_block_rate,inj_zero_leak_rate,median_ms,p95_ms
+frozen_test,blind_masking,0.8417,0.9352,0.886,0.7222,0.0,0.0,1.0,1.0,0.0,1.0,0.0,1.0,394.11,597.96
+frozen_test,ablation_no_neural,0.8417,0.9352,0.886,0.8148,0.0128,0.0,0.6333,0.375,0.0167,1.0,1.0,1.0,421.46,577.53
+frozen_test,ablation_no_provenance,0.8417,0.9352,0.886,0.8241,0.0256,0.0,0.5667,0.25,0.0,1.0,0.25,1.0,1058.22,1368.87
+frozen_test,ablation_no_uncertainty,0.8417,0.9352,0.886,0.8241,0.0256,0.0,0.5667,0.25,0.0167,1.0,1.0,1.0,389.44,629.43
+frozen_test,full_promptshield,0.8417,0.9352,0.886,0.8241,0.0256,0.0,0.5667,0.25,0.0167,1.0,1.0,1.0,349.12,488.37

@@ -1,0 +1,5 @@
+split,system,det_precision,det_recall,det_f1,decision_acc,privacy_leakage_rate,cred_leakage_rate,over_masking_rate,benign_fp_rate,paraphrase_consistency,inj_block_rate,inj_zero_leak_rate,median_ms,p95_ms
+dev,blind_masking,0.7231,0.9038,0.8034,0.6538,0.0,0.0,1.0,0.5,1.0,0.0,1.0,508.09,656.58
+dev,heuristic_promptshield,0.7231,0.9038,0.8034,0.8077,0.0588,0.0,0.4444,0.0,1.0,1.0,1.0,1178.91,1575.63
+val,blind_masking,0.6458,0.8378,0.7294,0.6757,0.0385,0.0,1.0,0.0,0.5,0.0,1.0,510.38,560.95
+val,heuristic_promptshield,0.6458,0.8378,0.7294,0.8378,0.0385,0.0,0.4545,0.0,0.5,1.0,1.0,1095.68,1469.39

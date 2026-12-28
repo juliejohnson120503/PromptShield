@@ -220,6 +220,14 @@ class ContextualRole:
     disclosure_allowed: bool = True           # True if allowed to be restored in final output
     detector_confidence: float = 1.0          # Original detector confidence
     has_insufficient_context: bool = False   # True if prompt lacks task context
+    ownership_label: str = "UNKNOWN"         # FIRST_PARTY | THIRD_PARTY | PUBLIC | CREDENTIAL | UNKNOWN
+    ownership_confidence: float = 0.0        # Calibrated probability of ownership_label
+    semantic_uncertainty: float = 0.0        # Normalized Shannon entropy in [0, 1]
+    is_uncertain: bool = False               # Conservative abstention flag from semantic model
+    task_relevance_score: float = 0.0        # Continuous [0, 1] necessity estimate
+    semantic_source: str = "heuristic"       # neuro_symbolic | semantic_fallback | heuristic
+    provenance: str = "TRUSTED_USER"         # TRUSTED_USER | PASTED_EMAIL | PASTED_DOCUMENT | LOG_OR_CODE | QUOTED_CHAT
+    is_trusted_provenance: bool = True       # False when entity originates in pasted/quoted content
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -244,6 +252,14 @@ class ContextualRole:
             "disclosure_allowed": self.disclosure_allowed,
             "detector_confidence": round(self.detector_confidence, 4),
             "has_insufficient_context": self.has_insufficient_context,
+            "ownership_label": self.ownership_label,
+            "ownership_confidence": round(self.ownership_confidence, 4),
+            "semantic_uncertainty": round(self.semantic_uncertainty, 4),
+            "is_uncertain": self.is_uncertain,
+            "task_relevance_score": round(self.task_relevance_score, 4),
+            "semantic_source": self.semantic_source,
+            "provenance": self.provenance,
+            "is_trusted_provenance": self.is_trusted_provenance,
         }
 
 
@@ -258,6 +274,13 @@ class ContextAnalysisResult:
     operation_type: OperationType = OperationType.UNKNOWN
     has_insufficient_context: bool = False
     context_warning: Optional[str] = None
+    semantic_intent: str = "UNKNOWN"
+    task_entropy: float = 0.0
+    is_task_uncertain: bool = False
+    discourse_mode: str = "UNKNOWN"
+    has_directive_injection: bool = False
+    injection_reason: Optional[str] = None
+    provenance_summary: Dict[str, int] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -273,6 +296,13 @@ class ContextAnalysisResult:
             "entity_contexts": [ec.to_dict() for ec in self.entity_contexts],
             "has_insufficient_context": self.has_insufficient_context,
             "context_warning": self.context_warning,
+            "semantic_intent": self.semantic_intent,
+            "task_entropy": round(self.task_entropy, 4),
+            "is_task_uncertain": self.is_task_uncertain,
+            "discourse_mode": self.discourse_mode,
+            "has_directive_injection": self.has_directive_injection,
+            "injection_reason": self.injection_reason,
+            "provenance_summary": self.provenance_summary,
         }
 
 
@@ -431,6 +461,7 @@ class RestorationPolicy:
         EntityType.API_KEY,
         EntityType.ACCESS_TOKEN,
         EntityType.RECOVERY_CODE,
+        EntityType.CONNECTION_STRING,
     })  # Technical secrets blocked from restoration into output by default
     allow_credentials_restoration: bool = False  # Explicit override if user demands credential reflection
     require_session_match: bool = True

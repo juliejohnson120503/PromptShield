@@ -8,7 +8,7 @@ import re
 import time
 import logging
 from enum import Enum
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 from fastapi import HTTPException
 
 from backend.core import PromptShieldCore
@@ -62,6 +62,35 @@ def _resolve_llm_provider(provider_name: Optional[str]) -> BaseLLMProvider:
             )
         return provider
     raise HTTPException(status_code=400, detail=f"Unsupported llm_provider: {provider_name}")
+
+
+def _populate_restored_aliases(
+    restored_map: Dict[str, str],
+    placeholder: str,
+    raw_value: str,
+    allow_name_slots: bool = False,
+) -> None:
+    """Populate bracket-agnostic placeholder aliases and optional safe persona slots."""
+    clean = re.sub(r"[\{\}\<\>\[\]]|&lt;|&gt;", "", placeholder).strip()
+    restored_map[placeholder] = raw_value
+    restored_map[placeholder.lower()] = raw_value
+    restored_map[f"{{{{{clean}}}}}"] = raw_value
+    restored_map[f"{{{{{clean.lower()}}}}}"] = raw_value
+    restored_map[f"<{clean}>"] = raw_value
+    restored_map[f"<{clean.lower()}>"] = raw_value
+    restored_map[f"[{clean}]"] = raw_value
+    restored_map[f"[{clean.lower()}]"] = raw_value
+    restored_map[f"&lt;{clean}&gt;"] = raw_value
+    restored_map[f"&lt;{clean.lower()}&gt;"] = raw_value
+    restored_map[clean] = raw_value
+    restored_map[clean.lower()] = raw_value
+    if allow_name_slots:
+        for slot in (
+            "[Your Name]", "[your name]", "[Name]", "[name]",
+            "[Your Full Name]", "[your full name]", "[Full Name]",
+            "[Candidate Name]", "[Applicant Name]",
+        ):
+            restored_map[slot] = raw_value
 
 
 class PromptShieldService:
@@ -137,8 +166,12 @@ class PromptShieldService:
                 decision=ep.decision.value,
                 disclosure_allowed=ep.disclosure_allowed,
                 rationale=ep.reason,
+                provenance=getattr(ep, "provenance", "TRUSTED_USER"),
+                precedence_tier=getattr(ep, "precedence_tier", None) or None,
+                ownership_label=getattr(context.entity_contexts[idx], "ownership_label", None) if idx < len(context.entity_contexts) else None,
+                is_uncertain=getattr(context.entity_contexts[idx], "is_uncertain", False) if idx < len(context.entity_contexts) else False,
             )
-            for ep in policy.entity_policies
+            for idx, ep in enumerate(policy.entity_policies)
         ]
 
         raw_overall = (
@@ -159,6 +192,10 @@ class PromptShieldService:
             block_reason=policy.block_reason,
             has_insufficient_context=policy.has_insufficient_context,
             context_warning=policy.context_warning,
+            semantic_intent=getattr(context, "semantic_intent", None),
+            discourse_mode=getattr(context, "discourse_mode", None),
+            has_directive_injection=getattr(context, "has_directive_injection", False),
+            injection_reason=getattr(context, "injection_reason", None),
         )
 
     def sanitize_prompt(
@@ -182,8 +219,9 @@ class PromptShieldService:
         masked_set = set(masked_entity_ids) if masked_entity_ids else None
 
         # Evaluate policy once with active SecurityLevel and pass into sanitize
+        context_eval = self.shield.analyze_context(prompt, context_hint=context_hint)
         policy_eval = self.shield.evaluate_policy(
-            prompt, security_level=active_level, context_hint=context_hint
+            prompt, context_result=context_eval, security_level=active_level, context_hint=context_hint
         )
         mask_res = self.shield.sanitize(
             prompt=prompt,
@@ -229,6 +267,10 @@ class PromptShieldService:
             block_reason=mask_res.block_reason,
             has_insufficient_context=policy_eval.has_insufficient_context,
             context_warning=policy_eval.context_warning,
+            semantic_intent=getattr(context_eval, "semantic_intent", None),
+            discourse_mode=getattr(context_eval, "discourse_mode", None),
+            has_directive_injection=getattr(context_eval, "has_directive_injection", False),
+            injection_reason=getattr(context_eval, "injection_reason", None),
         )
 
     def restore_response(
@@ -269,72 +311,51 @@ class PromptShieldService:
         blocked_raw = [r.placeholder for r in res.restorations if not r.restored] + list(res.unrestored_placeholders)
         blocked_phs = list(dict.fromkeys(blocked_raw))
 
-        # Build bracket-agnostic restored map so frontend can match any tag style
-        restored_map = {}
+        # Build bracket-agnostic restored map with asymmetric name-slot protection
+        restored_map: Dict[str, str] = {}
+        target_sid = effective_session_id or session_id
+        session_details = (
+            self.shield.mapping_store.get_mapping_details(target_sid)
+            if target_sid
+            else {}
+        )
+
+        def _slot_eligible(ph_key: str, et_val: Any) -> bool:
+            if et_val != EntityType.PERSON and "PERSON" not in ph_key.upper():
+                return False
+            det = session_details.get(ph_key, {})
+            if det.get("policy_decision") == "BLOCK":
+                return False
+            if det.get("is_trusted_provenance", True) is False:
+                return False
+            return det.get("is_first_party") is not False
+
         for r in res.restorations:
             if r.restored:
-                val = r.original_value
-                clean = re.sub(r"[\{\}\<\>\[\]]|&lt;|&gt;", "", r.placeholder).strip()
-                restored_map[r.placeholder] = val
-                restored_map[r.placeholder.lower()] = val
-                restored_map[f"{{{{{clean}}}}}"] = val
-                restored_map[f"{{{{{clean.lower()}}}}}"] = val
-                restored_map[f"<{clean}>"] = val
-                restored_map[f"<{clean.lower()}>"] = val
-                restored_map[f"[{clean}]"] = val
-                restored_map[f"[{clean.lower()}]"] = val
-                restored_map[f"&lt;{clean}&gt;"] = val
-                restored_map[f"&lt;{clean.lower()}&gt;"] = val
-                restored_map[clean] = val
-                restored_map[clean.lower()] = val
+                _populate_restored_aliases(
+                    restored_map,
+                    r.placeholder,
+                    r.original_value,
+                    allow_name_slots=_slot_eligible(r.placeholder, r.entity_type),
+                )
 
-                # If PERSON entity, register common LLM email template slot aliases
-                if r.entity_type == EntityType.PERSON or "PERSON" in clean.upper():
-                    restored_map["[Your Name]"] = val
-                    restored_map["[your name]"] = val
-                    restored_map["[Name]"] = val
-                    restored_map["[name]"] = val
-                    restored_map["[Your Full Name]"] = val
-                    restored_map["[your full name]"] = val
-                    restored_map["[Full Name]"] = val
-                    restored_map["[Candidate Name]"] = val
-                    restored_map["[Applicant Name]"] = val
-
-        # Also enrich restored_map with all authorized session mappings so the frontend
-        # can restore both the user's prompt turns and the assistant's responses
-        target_sid = effective_session_id or session_id
-        if target_sid:
-            session_details = self.shield.mapping_store.get_mapping_details(target_sid)
-            for ph, det in session_details.items():
-                if ph not in blocked_phs and det.get("disclosure_allowed", True):
-                    et = det.get("entity_type")
-                    if not (et in rest_policy.blocked_entity_types and not rest_policy.allow_credentials_restoration):
-                        raw_val = det.get("raw_value")
-                        if raw_val:
-                            clean = re.sub(r"[\{\}\<\>\[\]]|&lt;|&gt;", "", ph).strip()
-                            restored_map[ph] = raw_val
-                            restored_map[ph.lower()] = raw_val
-                            restored_map[f"{{{{{clean}}}}}"] = raw_val
-                            restored_map[f"{{{{{clean.lower()}}}}}"] = raw_val
-                            restored_map[f"<{clean}>"] = raw_val
-                            restored_map[f"<{clean.lower()}>"] = raw_val
-                            restored_map[f"[{clean}]"] = raw_val
-                            restored_map[f"[{clean.lower()}]"] = raw_val
-                            restored_map[f"&lt;{clean}&gt;"] = raw_val
-                            restored_map[f"&lt;{clean.lower()}&gt;"] = raw_val
-                            restored_map[clean] = raw_val
-                            restored_map[clean.lower()] = raw_val
-
-                            if et == EntityType.PERSON or "PERSON" in clean.upper():
-                                restored_map["[Your Name]"] = raw_val
-                                restored_map["[your name]"] = raw_val
-                                restored_map["[Name]"] = raw_val
-                                restored_map["[name]"] = raw_val
-                                restored_map["[Your Full Name]"] = raw_val
-                                restored_map["[your full name]"] = raw_val
-                                restored_map["[Full Name]"] = raw_val
-                                restored_map["[Candidate Name]"] = raw_val
-                                restored_map["[Applicant Name]"] = raw_val
+        # Enrich restored_map with authorized session mappings (excluding BLOCKed / restricted entries)
+        for ph, det in session_details.items():
+            if (
+                ph not in blocked_phs
+                and det.get("policy_decision") != "BLOCK"
+                and det.get("disclosure_allowed", True)
+            ):
+                et = det.get("entity_type")
+                if not (et in rest_policy.blocked_entity_types and not rest_policy.allow_credentials_restoration):
+                    raw_val = det.get("raw_value")
+                    if raw_val:
+                        _populate_restored_aliases(
+                            restored_map,
+                            ph,
+                            raw_val,
+                            allow_name_slots=_slot_eligible(ph, et),
+                        )
 
         restored_count = len(restored_phs)
         blocked_count = len(blocked_phs)

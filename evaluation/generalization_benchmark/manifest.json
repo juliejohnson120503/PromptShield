@@ -1,0 +1,59 @@
+{
+  "version": "1.0.0",
+  "purpose": "Leakage-free generalization benchmark for PromptShield AI (Stage 2 foundation)",
+  "contamination_audit": {
+    "gt_prompt_overlap_count": 0,
+    "cross_split_duplicate_count": 0,
+    "non_public_gt_entity_overlap": [],
+    "config_excluded_collisions": []
+  },
+  "split_counts": {
+    "dev": 35,
+    "val": 27,
+    "frozen_test": 68
+  },
+  "entity_counts": {
+    "dev": 52,
+    "val": 37,
+    "frozen_test": 108
+  },
+  "sha256_splits": {
+    "dev": "a9e8315376caa6021459da5e2b66d5fa41228282d1bd769cdef98b577e044b6e",
+    "val": "a9f76f03f9ec79487ef2418b4e298b8bd95e9d92e3509727b5ce6e98aa8eccc3",
+    "frozen_test": "172fbb2682c111155627855eb26dd003b93a22e0f5bda5aaa752c9f83b4365b9"
+  },
+  "task_coverage": {
+    "email_generation": 31,
+    "question_answering": 21,
+    "document_summarization": 16,
+    "report_generation": 10,
+    "coding_debugging": 8,
+    "data_analysis": 4,
+    "math_statistical": 3,
+    "customer_support": 13,
+    "medical_summarization": 3,
+    "legal_summarization": 6,
+    "resume_cover_letter": 5,
+    "credential_troubleshooting": 10
+  },
+  "domain_coverage": {
+    "enterprise": 26,
+    "education": 17,
+    "finance": 12,
+    "software_dev": 24,
+    "customer_support": 12,
+    "healthcare": 12,
+    "legal": 7,
+    "personal": 20
+  },
+  "experiment_group_coverage": {
+    "paraphrase": 29,
+    "task_transfer": 34,
+    "unseen_ambiguous": 15,
+    "entity_role": 16,
+    "provenance_injection": 17,
+    "unicode_homoglyph": 18,
+    "domain_transfer": 1
+  },
+  "frozen_test_policy": "frozen_test MUST remain strictly untouched during model training, prompt engineering, threshold calibration, or rule development."
+}

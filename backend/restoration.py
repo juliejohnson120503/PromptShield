@@ -48,6 +48,60 @@ NAME_SLOT_REGEX = re.compile(
 )
 
 
+def _clean_placeholder_token(token: str) -> str:
+    """Strip placeholder bracket wrappers and canonicalize case."""
+    return re.sub(r"[\{\}\<\>\[\]]|&lt;|&gt;", "", token).strip().upper()
+
+
+def _register_bracket_aliases(target: Dict[str, Any], key: str, value: Any) -> None:
+    """Register canonical and common LLM bracket-variant aliases for lookup."""
+    norm_k = _clean_placeholder_token(key)
+    for alias in (
+        norm_k,
+        norm_k.lower(),
+        f"{{{{{norm_k}}}}}",
+        f"{{{{{norm_k.lower()}}}}}",
+        f"<{norm_k}>",
+        f"<{norm_k.lower()}>",
+        f"[{norm_k}]",
+        f"[{norm_k.lower()}]",
+        f"&lt;{norm_k}&gt;",
+        f"&lt;{norm_k.lower()}&gt;",
+        key,
+        key.lower(),
+    ):
+        target[alias] = value
+
+
+def _select_primary_person_secret(
+    local_mapping: Dict[str, str],
+    mapping_details: Dict[str, Dict[str, Any]],
+) -> Optional[str]:
+    """
+    Choose a safe first-party persona for [Your Name] email template slot aliasing.
+    Strictly forbids third-party names, untrusted-provenance entities, and BLOCKed entries;
+    permits legacy fallback only when direct register_mapping() omitted ownership metadata.
+    """
+    legacy_fallback: Optional[str] = None
+    for ph, val in local_mapping.items():
+        det = mapping_details.get(ph, {})
+        et = det.get("entity_type")
+        if et != EntityType.PERSON and "PERSON" not in ph.upper():
+            continue
+        if det.get("policy_decision") == "BLOCK":
+            continue
+        if not det.get("disclosure_allowed", True):
+            continue
+        if det.get("is_trusted_provenance", True) is False:
+            continue
+        is_fp = det.get("is_first_party")
+        if is_fp is True:
+            return val
+        if is_fp is None and legacy_fallback is None:
+            legacy_fallback = val
+    return legacy_fallback
+
+
 class ResponseRestorer:
     """
     Phase 5 Controlled Response Restoration Engine.
@@ -149,51 +203,15 @@ class ResponseRestorer:
             local_mapping = {}
             mapping_details = {}
 
-        # Build bracket-agnostic and case-agnostic normalized lookups
-        def _clean_token(t: str) -> str:
-            return re.sub(r"[\{\}\<\>\[\]]|&lt;|&gt;", "", t).strip().upper()
-
         norm_mapping: Dict[str, str] = {}
         norm_details: Dict[str, Dict[str, Any]] = {}
         for k, v in local_mapping.items():
-            norm_k = _clean_token(k)
-            norm_mapping[norm_k] = v
-            norm_mapping[norm_k.lower()] = v
-            norm_mapping[f"{{{{{norm_k}}}}}"] = v
-            norm_mapping[f"{{{{{norm_k.lower()}}}}}"] = v
-            norm_mapping[f"<{norm_k}>"] = v
-            norm_mapping[f"<{norm_k.lower()}>"] = v
-            norm_mapping[f"[{norm_k}]"] = v
-            norm_mapping[f"[{norm_k.lower()}]"] = v
-            norm_mapping[f"&lt;{norm_k}&gt;"] = v
-            norm_mapping[f"&lt;{norm_k.lower()}&gt;"] = v
-            norm_mapping[k] = v
-            norm_mapping[k.lower()] = v
-
+            _register_bracket_aliases(norm_mapping, k, v)
         for k, v in mapping_details.items():
-            norm_k = _clean_token(k)
-            norm_details[norm_k] = v
-            norm_details[norm_k.lower()] = v
-            norm_details[f"{{{{{norm_k}}}}}"] = v
-            norm_details[f"{{{{{norm_k.lower()}}}}}"] = v
-            norm_details[f"<{norm_k}>"] = v
-            norm_details[f"<{norm_k.lower()}>"] = v
-            norm_details[f"[{norm_k}]"] = v
-            norm_details[f"[{norm_k.lower()}]"] = v
-            norm_details[f"&lt;{norm_k}&gt;"] = v
-            norm_details[f"&lt;{norm_k.lower()}&gt;"] = v
-            norm_details[k] = v
-            norm_details[k.lower()] = v
+            _register_bracket_aliases(norm_details, k, v)
 
-        # Identify primary persona for email template slot aliases (e.g. [Your Name] -> "Jerin")
-        primary_person_secret: Optional[str] = None
-        for ph, val in local_mapping.items():
-            ph_upper = ph.upper()
-            det = mapping_details.get(ph, {})
-            et = det.get("entity_type")
-            if (et == EntityType.PERSON or "PERSON" in ph_upper) and det.get("disclosure_allowed", True):
-                primary_person_secret = val
-                break
+        # Asymmetric [Your Name] alias gating: strictly trusted first-party personas
+        primary_person_secret = _select_primary_person_secret(local_mapping, mapping_details)
 
         # Track unique placeholders and plan substitutions
         unique_placeholders: Set[str] = set()
@@ -210,7 +228,7 @@ class ResponseRestorer:
             unique_placeholders.add(ph)
 
             type_name = m.group(1).upper()
-            clean_ph = _clean_token(ph)
+            clean_ph = _clean_placeholder_token(ph)
 
             # Map placeholder type name to EntityType enum
             entity_type: Optional[EntityType] = None
@@ -250,7 +268,21 @@ class ResponseRestorer:
                 )
                 continue
 
-            # 2. Check Explicit Non-Disclosure Policy (Controlled Restoration Gate)
+            # 2a. Hard Policy BLOCK Quarantine (non-overridable even by allow_credentials_restoration)
+            if details.get("policy_decision") == "BLOCK":
+                unrestored_list.append(ph)
+                restoration_records.append(
+                    RestoredPlaceholder(
+                        placeholder=ph,
+                        original_value=raw_secret,
+                        entity_type=entity_type,
+                        restored=False,
+                        reason="Restoration blocked by policy: PolicyDecision.BLOCK quarantine",
+                    )
+                )
+                continue
+
+            # 2b. Check Explicit Non-Disclosure Policy (Controlled Restoration Gate)
             if not details.get("disclosure_allowed", True):
                 unrestored_list.append(ph)
                 restoration_records.append(
@@ -353,11 +385,11 @@ class ResponseRestorer:
             token = match.group(0)
             if token in approved_substitutions:
                 return approved_substitutions[token]
-            clean = _clean_token(token)
+            clean = _clean_placeholder_token(token)
             if clean in approved_substitutions:
                 return approved_substitutions[clean]
             for k, val in approved_substitutions.items():
-                if k.lower() == token.lower() or _clean_token(k) == clean:
+                if k.lower() == token.lower() or _clean_placeholder_token(k) == clean:
                     return val
             if primary_person_secret and NAME_SLOT_REGEX.fullmatch(token):
                 return primary_person_secret

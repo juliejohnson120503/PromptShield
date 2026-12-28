@@ -407,6 +407,9 @@ class SemanticMasker:
 
             effective_decisions[idx] = effective_decision
 
+            prov_val = getattr(p, "provenance", "TRUSTED_USER")
+            trusted_prov = prov_val == "TRUSTED_USER"
+
             if effective_decision == PolicyDecision.BLOCK:
                 ph = _get_or_create_placeholder(p)
                 self._store.store_mapping(
@@ -416,6 +419,9 @@ class SemanticMasker:
                     entity_id=eid,
                     policy_decision=effective_decision.value,
                     disclosure_allowed=False,
+                    is_first_party=p.is_first_party,
+                    provenance=prov_val,
+                    is_trusted_provenance=trusted_prov,
                 )
                 blocked_entities.append(p)
 
@@ -428,6 +434,9 @@ class SemanticMasker:
                     entity_id=eid,
                     policy_decision=effective_decision.value,
                     disclosure_allowed=getattr(p, "disclosure_allowed", True),
+                    is_first_party=p.is_first_party,
+                    provenance=prov_val,
+                    is_trusted_provenance=trusted_prov,
                 )
                 masked_entities.append(p)
 
@@ -457,6 +466,9 @@ class SemanticMasker:
                         entity_id=eid,
                         policy_decision=effective_decision.value,
                         disclosure_allowed=getattr(p, "disclosure_allowed", True),
+                        is_first_party=p.is_first_party,
+                        provenance=prov_val,
+                        is_trusted_provenance=trusted_prov,
                     )
                     approval_required.append(record)
                     ua_placeholder_map[idx] = ph
@@ -470,6 +482,9 @@ class SemanticMasker:
                     entity_id=eid,
                     policy_decision=effective_decision.value,
                     disclosure_allowed=getattr(p, "disclosure_allowed", True),
+                    is_first_party=p.is_first_party,
+                    provenance=prov_val,
+                    is_trusted_provenance=trusted_prov,
                 )
                 review_required.append(ApprovalRecord(
                     entity_id=eid,
