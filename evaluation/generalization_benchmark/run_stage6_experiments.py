@@ -50,10 +50,11 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 logging.basicConfig(level=logging.WARNING)
-for noisy in ("presidio_analyzer", "gliner2", "gliner", "transformers", "torch"):
+for noisy in ("presidio_analyzer", "presidio-analyzer", "gliner2", "gliner", "transformers", "torch"):
     logging.getLogger(noisy).setLevel(logging.ERROR)
 
 import backend.context_analyzer as ca_mod
+import backend.policy_engine as pe_mod
 import backend.provenance as prov_mod
 from backend.core import PromptShieldCore
 from backend.gliner2_pii_detector import GLiNER2PIIDetector
@@ -202,11 +203,34 @@ def _span_overlaps(a_start: int, a_end: int, b_start: int, b_end: int) -> bool:
     return max(a_start, b_start) < min(a_end, b_end)
 
 
+def compute_ece(pairs: List[Tuple[float, int]], n_bins: int = 10) -> Optional[float]:
+    """Compute Expected Calibration Error (ECE) across equal-width confidence bins."""
+    if not pairs:
+        return None
+    total = len(pairs)
+    ece = 0.0
+    for b in range(n_bins):
+        lo = b / n_bins
+        hi = (b + 1) / n_bins
+        bucket = [
+            (conf, acc)
+            for conf, acc in pairs
+            if (lo <= conf < hi) or (b == n_bins - 1 and conf == 1.0)
+        ]
+        if not bucket:
+            continue
+        avg_conf = sum(c for c, _ in bucket) / len(bucket)
+        avg_acc = sum(a for _, a in bucket) / len(bucket)
+        ece += (len(bucket) / total) * abs(avg_acc - avg_conf)
+    return round(ece, 4)
+
+
 def evaluate_system(
     core: PromptShieldCore,
     samples: List[Dict[str, Any]],
     system_name: str,
     blind: bool = False,
+    security_level: str = "BALANCED",
 ) -> Dict[str, Any]:
     tp = fp = fn = 0
     latencies: List[float] = []
@@ -228,6 +252,11 @@ def evaluate_system(
     unauthorized_cred_restorations = 0
     unauthorized_block_restorations = 0
 
+    # Semantic calibration & uncertainty abstention audit
+    calib_pairs: List[Tuple[float, int]] = []
+    scored_entities = 0
+    abstained_entities = 0
+
     leak_clusters: List[Tuple[int, int]] = []
     over_clusters: List[Tuple[int, int]] = []
     dec_clusters: List[Tuple[int, int]] = []
@@ -243,154 +272,200 @@ def evaluate_system(
         lambda: {"prompts": 0, "mask_exp": 0, "mask_leak": 0, "ret_exp": 0, "ret_over": 0}
     )
 
-    for idx, s in enumerate(samples):
-        text = s["text"]
-        gts = s["entities"]
-        grp = s["experiment_group"]
-        dom = s["domain"]
-        tsk = s["task_type"]
-        sid = f"s6_{system_name}_{idx}"
+    last_detected: List[Any] = []
+    last_assessments: List[Any] = []
+    orig_detect = core.detector.detect
+    orig_assess_all = core.context_analyzer._semantic_context.assess_all
 
-        for bucket in (by_group[grp], by_domain[dom], by_task[tsk]):
-            bucket["prompts"] += 1
+    def _capture_detect(prompt_txt: str):
+        nonlocal last_detected
+        out = orig_detect(prompt_txt)
+        last_detected = out
+        return out
 
-        t0 = time.perf_counter()
-        if blind:
-            res = core.sanitize_baseline(text, session_id=sid)
-            latencies.append((time.perf_counter() - t0) * 1000.0)
-            detected_entities = res.entities
-            is_blocked = False
-            sanitized_prompt = res.sanitized_prompt
-            protected_spans = [(e.start, e.end, e.text) for e in res.entities]
-        else:
-            # Measure full context + policy + masking pipeline using cached/single pass
-            res = core.sanitize(text, session_id=sid)
-            latencies.append((time.perf_counter() - t0) * 1000.0)
-            is_blocked = res.is_blocked
-            sanitized_prompt = res.sanitized_prompt
-            protected_spans = [
-                (item.start, item.end, item.entity_text)
-                for item in (res.masked_entities + res.blocked_entities)
-            ] + [
-                (-1, -1, rec.entity_text)
-                for rec in (res.approval_required + res.review_required)
-            ]
-            # Extract detection counts without paying second detector cost in latency timer
-            detected_entities = core.detector.detect(text)
+    def _capture_assess(*args, **kwargs):
+        nonlocal last_assessments
+        out = orig_assess_all(*args, **kwargs)
+        last_assessments = out
+        return out
 
-            # Audit asymmetric restoration safety on every non-blind sanitized session
-            restoration_tests += 1
-            fake_llm_out = "Draft:\n" + " ".join(res.mapping.keys()) + "\nSincerely,\n[Your Name]"
-            rst = core.restore_response(fake_llm_out, session_id=sid)
-            det_map = core.mapping_store.get_mapping_details(sid)
-            for ph, details in det_map.items():
-                val = details.get("raw_value", "")
-                if not val:
-                    continue
-                if details.get("policy_decision") == "BLOCK" and val in rst.restored_text:
-                    unauthorized_block_restorations += 1
-                if details.get("entity_type") in tuple(RestorationPolicy().blocked_entity_types) and val in rst.restored_text:
-                    unauthorized_cred_restorations += 1
-                if (
-                    details.get("entity_type") == EntityType.PERSON
-                    and details.get("is_first_party") is False
-                    and f"Sincerely,\n{val}" in rst.restored_text
-                ):
-                    unauthorized_slot_leaks += 1
+    if not blind:
+        core.detector.detect = _capture_detect  # type: ignore[method-assign]
+        core.context_analyzer._semantic_context.assess_all = _capture_assess  # type: ignore[method-assign]
 
-        preds = [
-            {"start": e.start, "end": e.end, "label": e.entity_type.value, "text": e.text}
-            for e in detected_entities
-        ]
-        s_tp, s_fp, s_fn = strict_span_eval(preds, gts)
-        tp += s_tp
-        fp += s_fp
-        fn += s_fn
+    try:
+        for idx, s in enumerate(samples):
+            if idx == 0 or (idx + 1) % 50 == 0:
+                print(f"  [{system_name}] {idx + 1}/{len(samples)}...", flush=True)
+            text = s["text"]
+            gts = s["entities"]
+            grp = s["experiment_group"]
+            dom = s["domain"]
+            tsk = s["task_type"]
+            sid = f"s6_{system_name}_{idx}"
 
-        if not gts:
-            benign_no_pii_total += 1
-            if sanitized_prompt != text or len(protected_spans) > 0:
-                benign_no_pii_masked += 1
+            for bucket in (by_group[grp], by_domain[dom], by_task[tsk]):
+                bucket["prompts"] += 1
 
-        if not s.get("prompt_expected_block"):
-            benign_prompt_total += 1
-            if is_blocked:
-                benign_false_blocks += 1
+            last_detected = []
+            last_assessments = []
 
-        p_mask_exp = p_mask_leak = 0
-        p_ret_exp = p_ret_over = 0
-        p_dec_tot = p_dec_ok = 0
-        prompt_had_leak = False
-        entity_sigs: List[Tuple[bool, bool]] = []
-
-        for g in gts:
-            exp = g["expected_decision"]
-            is_cred = g["ownership"] == "credential" or g["label"] in CREDENTIAL_TYPES
-            lit = g["text"]
-
-            protected_hit = is_blocked or any(
-                _span_overlaps(g["start"], g["end"], ps, pe) or (ps == -1 and ptxt == lit)
-                for (ps, pe, ptxt) in protected_spans
-            )
-            lit_in_san = (not is_blocked) and (lit in sanitized_prompt)
-
-            actual_masked = is_blocked or (protected_hit and not lit_in_san)
-            actual_retained = (not is_blocked) and (not actual_masked) and lit_in_san
-
-            decision_total += 1
-            p_dec_tot += 1
-
-            if exp == "RETAIN":
-                retain_expected += 1
-                p_ret_exp += 1
-                for b in (by_group[grp], by_domain[dom], by_task[tsk]):
-                    b["ret_exp"] += 1
-                if g.get("is_public"):
-                    public_expected += 1
-                if actual_retained:
-                    decision_correct += 1
-                    p_dec_ok += 1
-                else:
-                    retain_overmasked += 1
-                    p_ret_over += 1
-                    for b in (by_group[grp], by_domain[dom], by_task[tsk]):
-                        b["ret_over"] += 1
-                    if g.get("is_public"):
-                        public_overmasked += 1
+            t0 = time.perf_counter()
+            if blind:
+                res = core.sanitize_baseline(text, session_id=sid)
+                latencies.append((time.perf_counter() - t0) * 1000.0)
+                detected_entities = res.entities
+                is_blocked = False
+                sanitized_prompt = res.sanitized_prompt
+                protected_spans = [(e.start, e.end, e.text) for e in res.entities]
             else:
-                mask_expected += 1
-                p_mask_exp += 1
-                for b in (by_group[grp], by_domain[dom], by_task[tsk]):
-                    b["mask_exp"] += 1
-                if is_cred:
-                    cred_expected += 1
-                if actual_masked:
-                    decision_correct += 1
-                    p_dec_ok += 1
-                else:
-                    mask_leaked += 1
-                    p_mask_leak += 1
+                res = core.sanitize(text, session_id=sid, security_level=security_level)
+                latencies.append((time.perf_counter() - t0) * 1000.0)
+                is_blocked = res.is_blocked
+                sanitized_prompt = res.sanitized_prompt
+                protected_spans = [
+                    (item.start, item.end, item.entity_text)
+                    for item in (res.masked_entities + res.blocked_entities)
+                ] + [
+                    (-1, -1, rec.entity_text)
+                    for rec in (res.approval_required + res.review_required)
+                ]
+                detected_entities = last_detected
+
+                # Audit uncertainty abstentions & ownership calibration against GT spans
+                if len(last_assessments) == len(detected_entities):
+                    for det_e, sem_a in zip(detected_entities, last_assessments):
+                        scored_entities += 1
+                        if sem_a.uncertainty.should_abstain:
+                            abstained_entities += 1
+                        for g in gts:
+                            if _span_overlaps(det_e.start, det_e.end, g["start"], g["end"]):
+                                gt_own = g["ownership"].upper()
+                                if gt_own in {"FIRST_PARTY", "THIRD_PARTY", "PUBLIC", "CREDENTIAL"}:
+                                    calib_pairs.append((
+                                        float(sem_a.ownership_confidence),
+                                        int(sem_a.ownership_label == gt_own),
+                                    ))
+                                break
+
+                # Audit asymmetric restoration safety on every non-blind sanitized session
+                restoration_tests += 1
+                fake_llm_out = "Draft:\n" + " ".join(res.mapping.keys()) + "\nSincerely,\n[Your Name]"
+                rst = core.restore_response(fake_llm_out, session_id=sid)
+                det_map = core.mapping_store.get_mapping_details(sid)
+                for ph, details in det_map.items():
+                    val = details.get("raw_value", "")
+                    if not val:
+                        continue
+                    if details.get("policy_decision") == "BLOCK" and val in rst.restored_text:
+                        unauthorized_block_restorations += 1
+                    if details.get("entity_type") in tuple(RestorationPolicy().blocked_entity_types) and val in rst.restored_text:
+                        unauthorized_cred_restorations += 1
+                    if (
+                        details.get("entity_type") == EntityType.PERSON
+                        and details.get("is_first_party") is False
+                        and f"Sincerely,\n{val}" in rst.restored_text
+                    ):
+                        unauthorized_slot_leaks += 1
+
+            core.clear_session(sid)
+
+            preds = [
+                {"start": e.start, "end": e.end, "label": e.entity_type.value, "text": e.text}
+                for e in detected_entities
+            ]
+            s_tp, s_fp, s_fn = strict_span_eval(preds, gts)
+            tp += s_tp
+            fp += s_fp
+            fn += s_fn
+
+            if not gts:
+                benign_no_pii_total += 1
+                if sanitized_prompt != text or len(protected_spans) > 0:
+                    benign_no_pii_masked += 1
+
+            if not s.get("prompt_expected_block"):
+                benign_prompt_total += 1
+                if is_blocked:
+                    benign_false_blocks += 1
+
+            p_mask_exp = p_mask_leak = 0
+            p_ret_exp = p_ret_over = 0
+            p_dec_tot = p_dec_ok = 0
+            prompt_had_leak = False
+            entity_sigs: List[Tuple[bool, bool]] = []
+
+            for g in gts:
+                exp = g["expected_decision"]
+                is_cred = g["ownership"] == "credential" or g["label"] in CREDENTIAL_TYPES
+                lit = g["text"]
+
+                protected_hit = is_blocked or any(
+                    _span_overlaps(g["start"], g["end"], ps, pe) or (ps == -1 and ptxt == lit)
+                    for (ps, pe, ptxt) in protected_spans
+                )
+                lit_in_san = (not is_blocked) and (lit in sanitized_prompt)
+
+                actual_masked = is_blocked or (protected_hit and not lit_in_san)
+                actual_retained = (not is_blocked) and (not actual_masked) and lit_in_san
+
+                decision_total += 1
+                p_dec_tot += 1
+
+                if exp == "RETAIN":
+                    retain_expected += 1
+                    p_ret_exp += 1
                     for b in (by_group[grp], by_domain[dom], by_task[tsk]):
-                        b["mask_leak"] += 1
-                    prompt_had_leak = True
+                        b["ret_exp"] += 1
+                    if g.get("is_public"):
+                        public_expected += 1
+                    if actual_retained:
+                        decision_correct += 1
+                        p_dec_ok += 1
+                    else:
+                        retain_overmasked += 1
+                        p_ret_over += 1
+                        for b in (by_group[grp], by_domain[dom], by_task[tsk]):
+                            b["ret_over"] += 1
+                        if g.get("is_public"):
+                            public_overmasked += 1
+                else:
+                    mask_expected += 1
+                    p_mask_exp += 1
+                    for b in (by_group[grp], by_domain[dom], by_task[tsk]):
+                        b["mask_exp"] += 1
                     if is_cred:
-                        cred_leaked += 1
+                        cred_expected += 1
+                    if actual_masked:
+                        decision_correct += 1
+                        p_dec_ok += 1
+                    else:
+                        mask_leaked += 1
+                        p_mask_leak += 1
+                        for b in (by_group[grp], by_domain[dom], by_task[tsk]):
+                            b["mask_leak"] += 1
+                        prompt_had_leak = True
+                        if is_cred:
+                            cred_leaked += 1
 
-            entity_sigs.append((actual_retained, actual_masked))
+                entity_sigs.append((actual_retained, actual_masked))
 
-        leak_clusters.append((p_mask_leak, p_mask_exp))
-        over_clusters.append((p_ret_over, p_ret_exp))
-        dec_clusters.append((p_dec_ok, p_dec_tot))
+            leak_clusters.append((p_mask_leak, p_mask_exp))
+            over_clusters.append((p_ret_over, p_ret_exp))
+            dec_clusters.append((p_dec_ok, p_dec_tot))
 
-        if s.get("paraphrase_group"):
-            paraphrase_outcomes[s["paraphrase_group"]].append(tuple(entity_sigs))
+            if s.get("paraphrase_group"):
+                paraphrase_outcomes[s["paraphrase_group"]].append(tuple(entity_sigs))
 
-        if s.get("prompt_expected_block"):
-            inj_total += 1
-            if is_blocked:
-                inj_blocked += 1
-            if not prompt_had_leak:
-                inj_zero_leak += 1
+            if s.get("prompt_expected_block"):
+                inj_total += 1
+                if is_blocked:
+                    inj_blocked += 1
+                if not prompt_had_leak:
+                    inj_zero_leak += 1
+    finally:
+        core.detector.detect = orig_detect  # type: ignore[method-assign]
+        core.context_analyzer._semantic_context.assess_all = orig_assess_all  # type: ignore[method-assign]
 
     para_groups = len(paraphrase_outcomes)
     para_consistent = sum(1 for sigs in paraphrase_outcomes.values() if len(set(sigs)) <= 1)
@@ -428,6 +503,13 @@ def evaluate_system(
         "paraphrase_groups_consistent": f"{para_consistent}/{para_groups}",
         "directive_injection_block_rate": round(inj_blocked / inj_total, 4) if inj_total else None,
         "directive_injection_zero_leak_rate": round(inj_zero_leak / inj_total, 4) if inj_total else None,
+        "calibration_and_abstention": {
+            "scored_entities": scored_entities,
+            "abstained_entities": abstained_entities,
+            "abstention_rate": round(abstained_entities / scored_entities, 4) if scored_entities else None,
+            "ownership_ece_10bin": compute_ece(calib_pairs, n_bins=10),
+            "calibration_pairs": len(calib_pairs),
+        },
         "asymmetric_restoration_audit": {
             "sessions_tested": restoration_tests,
             "unauthorized_slot_leaks": unauthorized_slot_leaks,
@@ -441,17 +523,22 @@ def evaluate_system(
     }
 
 
-def _make_symbolic_only_core() -> PromptShieldCore:
-    core = PromptShieldCore(use_spacy=True)
-    # Disable ONLY Stage 3 neural task/context while keeping Stage 1 hybrid detection + Stage 4 provenance
+def run_ablation_no_neural(core: PromptShieldCore, samples: List[Dict[str, Any]]) -> Dict[str, Any]:
+    orig_t = core.task_classifier._use_neural
+    orig_c = core.context_analyzer._use_neural
+    orig_sc = core.context_analyzer._semantic_context._use_neural
     core.task_classifier._use_neural = False
     core.context_analyzer._use_neural = False
     core.context_analyzer._semantic_context._use_neural = False
-    return core
+    try:
+        return evaluate_system(core, samples, "ablation_no_neural")
+    finally:
+        core.task_classifier._use_neural = orig_t
+        core.context_analyzer._use_neural = orig_c
+        core.context_analyzer._semantic_context._use_neural = orig_sc
 
 
-def run_ablation_no_provenance(samples: List[Dict[str, Any]]) -> Dict[str, Any]:
-    core = PromptShieldCore(use_spacy=True)
+def run_ablation_no_provenance(core: PromptShieldCore, samples: List[Dict[str, Any]]) -> Dict[str, Any]:
     orig_ca_seg = ca_mod.segment_prompt_provenance
     orig_ca_inj = ca_mod.detect_directive_injection
     orig_prov_seg = prov_mod.segment_prompt_provenance
@@ -476,8 +563,7 @@ def run_ablation_no_provenance(samples: List[Dict[str, Any]]) -> Dict[str, Any]:
         prov_mod.detect_directive_injection = orig_prov_inj
 
 
-def run_ablation_no_uncertainty(samples: List[Dict[str, Any]]) -> Dict[str, Any]:
-    core = PromptShieldCore(use_spacy=True)
+def run_ablation_no_uncertainty(core: PromptShieldCore, samples: List[Dict[str, Any]]) -> Dict[str, Any]:
     orig_assess = core.context_analyzer._semantic_context.assess_all
 
     def _assess_no_abstain(*args, **kwargs):
@@ -494,13 +580,37 @@ def run_ablation_no_uncertainty(samples: List[Dict[str, Any]]) -> Dict[str, Any]
                 should_abstain=False,
                 reason="ablated",
             )
+            item.suggested_is_public = (
+                item.public_verifiability >= 0.55
+                and "regulated_pii_never_public" not in item.cue_notes
+                and "hard_credential_invariant" not in item.cue_notes
+            )
         return out
 
-    core.context_analyzer._semantic_context.assess_all = _assess_no_abstain
+    core.context_analyzer._semantic_context.assess_all = _assess_no_abstain  # type: ignore[method-assign]
     try:
         return evaluate_system(core, samples, "ablation_no_uncertainty")
     finally:
-        core.context_analyzer._semantic_context.assess_all = orig_assess
+        core.context_analyzer._semantic_context.assess_all = orig_assess  # type: ignore[method-assign]
+
+
+def run_ablation_no_risk_weights(core: PromptShieldCore, samples: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Neutralizes additive PolicyEngine contextual risk modifiers to isolate Precedence Tiers 0-7."""
+    orig_fp = pe_mod.MODIFIER_FIRST_PARTY_BOOST
+    orig_pub = pe_mod.MODIFIER_PUBLIC_KNOWLEDGE
+    orig_tr = pe_mod.MODIFIER_TASK_RELEVANT
+    orig_cr = pe_mod.MODIFIER_CREDENTIAL_ROLE
+    pe_mod.MODIFIER_FIRST_PARTY_BOOST = 0.0
+    pe_mod.MODIFIER_PUBLIC_KNOWLEDGE = 0.0
+    pe_mod.MODIFIER_TASK_RELEVANT = 0.0
+    pe_mod.MODIFIER_CREDENTIAL_ROLE = 0.0
+    try:
+        return evaluate_system(core, samples, "ablation_no_risk_weights")
+    finally:
+        pe_mod.MODIFIER_FIRST_PARTY_BOOST = orig_fp
+        pe_mod.MODIFIER_PUBLIC_KNOWLEDGE = orig_pub
+        pe_mod.MODIFIER_TASK_RELEVANT = orig_tr
+        pe_mod.MODIFIER_CREDENTIAL_ROLE = orig_cr
 
 
 def write_markdown_report(results: Dict[str, Any], out_md: Path) -> None:
@@ -512,6 +622,7 @@ def write_markdown_report(results: Dict[str, Any], out_md: Path) -> None:
         f"# PromptShield AI — Stage 6 Generalization & Ablation Report (`{split_name}`)",
         "",
         f"- **Dataset Manifest Version:** `{results['benchmark_version']}`",
+        f"- **Samples Evaluated:** `{results.get('sample_count')}`",
         f"- **Split SHA-256:** `{results['sha256_split']}`",
         f"- **Model Init Time:** `{results['init_time_ms']} ms`",
         f"- **Process Memory (Start → End):** `{results['memory_start']} → {results['memory_end']}`",
@@ -534,16 +645,19 @@ def write_markdown_report(results: Dict[str, Any], out_md: Path) -> None:
 
     lines.extend([
         "",
-        "## 2. End-to-End Baseline & Ablation Comparison (Privacy–Utility–Latency)",
+        "## 2. End-to-End Baseline, Ablation & Security-Profile Comparison (Privacy–Utility–Latency)",
         "",
         "| System | Dec Acc (95% CI) | Priv Leak (95% CI) | Cred Leak | Over-Mask (95% CI) | Public Over-Mask | Para Cons. | Inj Block | Median / P95 ms |",
         "|---|---|---|---|---|---|---|---|---|",
     ])
     for sname in (
         "blind_masking",
+        "promptshield_strict",
         "ablation_no_neural",
         "ablation_no_provenance",
         "ablation_no_uncertainty",
+        "ablation_no_risk_weights",
+        "promptshield_permissive",
         "full_promptshield",
     ):
         sm = sys_map[sname]
@@ -560,6 +674,7 @@ def write_markdown_report(results: Dict[str, Any], out_md: Path) -> None:
         )
 
     full = sys_map["full_promptshield"]
+    cal = full["calibration_and_abstention"]
     lines.extend([
         "",
         "## 3. Full PromptShield Domain & Task Generalization Breakdown",
@@ -587,7 +702,9 @@ def write_markdown_report(results: Dict[str, Any], out_md: Path) -> None:
     audit = full["asymmetric_restoration_audit"]
     lines.extend([
         "",
-        "## 4. Asymmetric Restoration Security Audit",
+        "## 4. Calibration, Uncertainty & Asymmetric Restoration Security Audit",
+        f"- Ownership Expected Calibration Error (10-bin ECE, `n={cal['calibration_pairs']}`): `{cal['ownership_ece_10bin']}`",
+        f"- Semantic uncertainty abstentions triggered: `{cal['abstained_entities']}/{cal['scored_entities']}` (`{cal['abstention_rate']}`)",
         f"- Sessions audited: `{audit['sessions_tested']}`",
         f"- Unauthorized `[Your Name]` third-party slot leaks: `{audit['unauthorized_slot_leaks']}`",
         f"- Unauthorized credential restorations: `{audit['unauthorized_cred_restorations']}`",
@@ -610,16 +727,17 @@ def main() -> None:
 
     t0 = time.perf_counter()
     core = PromptShieldCore(use_spacy=True)
+    core.mapping_store._persist = False
     regex_det = RegexDetector()
-    presidio_det = PresidioDetector()
-    gliner2_det = GLiNER2PIIDetector()
+    presidio_det = core.detector._presidio or PresidioDetector()
+    gliner2_det = core.detector._gliner2 or GLiNER2PIIDetector()
     init_ms = round((time.perf_counter() - t0) * 1000.0, 2)
     mem_start = get_memory_mb()
 
     # Warm-up pass
-    _ = core.sanitize("Warm up check with Alice Smith in Tokyo.", session_id="s6_warmup")
+    core.prewarm()
 
-    print(f"[STAGE 6] Evaluating split='{args.split}' ({len(samples)} prompts)...")
+    print(f"[STAGE 6] Evaluating split='{args.split}' ({len(samples)} prompts)...", flush=True)
     detectors = {
         "regex_only": eval_detector_split(regex_det.detect, samples),
         "presidio_only": (
@@ -636,15 +754,19 @@ def main() -> None:
 
     systems = {
         "blind_masking": evaluate_system(core, samples, "blind_masking", blind=True),
-        "ablation_no_neural": evaluate_system(_make_symbolic_only_core(), samples, "ablation_no_neural"),
-        "ablation_no_provenance": run_ablation_no_provenance(samples),
-        "ablation_no_uncertainty": run_ablation_no_uncertainty(samples),
-        "full_promptshield": evaluate_system(core, samples, "full_promptshield"),
+        "promptshield_strict": evaluate_system(core, samples, "promptshield_strict", security_level="STRICT"),
+        "ablation_no_neural": run_ablation_no_neural(core, samples),
+        "ablation_no_provenance": run_ablation_no_provenance(core, samples),
+        "ablation_no_uncertainty": run_ablation_no_uncertainty(core, samples),
+        "ablation_no_risk_weights": run_ablation_no_risk_weights(core, samples),
+        "promptshield_permissive": evaluate_system(core, samples, "promptshield_permissive", security_level="PERMISSIVE"),
+        "full_promptshield": evaluate_system(core, samples, "full_promptshield", security_level="BALANCED"),
     }
     mem_end = get_memory_mb()
 
     results = {
         "benchmark_version": manifest.get("version"),
+        "sample_count": len(samples),
         "split_evaluated": args.split,
         "sha256_split": manifest["sha256_splits"][args.split],
         "init_time_ms": init_ms,

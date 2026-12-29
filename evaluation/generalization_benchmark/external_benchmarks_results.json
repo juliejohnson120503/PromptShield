@@ -1,0 +1,644 @@
+{
+  "datasets_meta": {
+    "pupa": {
+      "name": "PUPA (Privacy-Preserving Delegation Benchmark)",
+      "source": "Columbia-NLP/PUPA (HuggingFace Datasets / GitHub)",
+      "license": "MIT",
+      "relevance": "Contextual user-assistant delegation containing private user PII in real tasks.",
+      "notes": "PUPA_TNB.csv / PUPA_New.csv contain WildChat queries with crowd-labeled `pii_units`."
+    },
+    "tab": {
+      "name": "TAB (Text Anonymization Benchmark)",
+      "source": "NorskRegnesentral/text-anonymization-benchmark (GitHub)",
+      "license": "MIT",
+      "relevance": "Direct vs. quasi-identifier entity annotations with masking decisions on ECHR legal texts.",
+      "notes": "Aligns directly with contextual MASK vs. RETAIN evaluation on multi-annotator legal documents."
+    },
+    "ai4privacy_400k": {
+      "name": "ai4privacy/pii-masking-400k",
+      "source": "ai4privacy/pii-masking-400k (HuggingFace Datasets)",
+      "license": "Academic non-commercial open research license (never redistribute raw files; see license.md)",
+      "relevance": "Broad span-level PII detection generalization across unseen entities and templates.",
+      "notes": "Contains 17 English `privacy_mask` span labels; contextual ownership is not explicitly annotated."
+    }
+  },
+  "seed": 42,
+  "ai4privacy": {
+    "dataset": "ai4privacy_400k_val_1en",
+    "prompts": 500,
+    "systems": {
+      "regex_only": {
+        "raw_strict": {
+          "tp": 88,
+          "fp": 175,
+          "fn": 510,
+          "precision": 0.3346,
+          "recall": 0.1472,
+          "micro_f1": 0.2044
+        },
+        "composite_strict": {
+          "tp": 89,
+          "fp": 174,
+          "fn": 492,
+          "precision": 0.3384,
+          "recall": 0.1532,
+          "micro_f1": 0.2109
+        },
+        "boundary_type_agnostic": {
+          "tp": 127,
+          "fp": 136,
+          "fn": 454,
+          "precision": 0.4829,
+          "recall": 0.2186,
+          "micro_f1": 0.3009
+        },
+        "span_overlap_recall": 0.2308,
+        "literal_leakage_rate": 0.7692,
+        "literal_leakage_ci95": [
+          0.7336,
+          0.802
+        ],
+        "per_label_overlap_recall": {
+          "ADDRESS": 0.0241,
+          "BANK_ACCOUNT": 0.1613,
+          "CREDIT_CARD": 0.0,
+          "DOB": 0.625,
+          "DRIVER_LICENSE": 0.25,
+          "EMAIL": 1.0,
+          "LOCATION": 0.0,
+          "NATIONAL_ID": 0.44,
+          "PASSWORD": 0.2222,
+          "PERSON": 0.0,
+          "PHONE": 0.7179,
+          "TAX_ID": 0.3478,
+          "USERNAME": 0.0
+        },
+        "latency_ms": {
+          "mean": 0.7,
+          "median": 0.53,
+          "p95": 1.84,
+          "p99": 2.94
+        }
+      },
+      "presidio_only": {
+        "raw_strict": {
+          "tp": 146,
+          "fp": 481,
+          "fn": 452,
+          "precision": 0.2329,
+          "recall": 0.2441,
+          "micro_f1": 0.2384
+        },
+        "composite_strict": {
+          "tp": 151,
+          "fp": 476,
+          "fn": 430,
+          "precision": 0.2408,
+          "recall": 0.2599,
+          "micro_f1": 0.25
+        },
+        "boundary_type_agnostic": {
+          "tp": 240,
+          "fp": 387,
+          "fn": 341,
+          "precision": 0.3828,
+          "recall": 0.4131,
+          "micro_f1": 0.3974
+        },
+        "span_overlap_recall": 0.4666,
+        "literal_leakage_rate": 0.5334,
+        "literal_leakage_ci95": [
+          0.4936,
+          0.5735
+        ],
+        "per_label_overlap_recall": {
+          "ADDRESS": 0.1446,
+          "BANK_ACCOUNT": 0.1935,
+          "CREDIT_CARD": 0.0,
+          "DOB": 0.9167,
+          "DRIVER_LICENSE": 0.4167,
+          "EMAIL": 1.0,
+          "LOCATION": 0.6207,
+          "NATIONAL_ID": 0.54,
+          "PASSWORD": 0.037,
+          "PERSON": 0.5282,
+          "PHONE": 0.5897,
+          "TAX_ID": 0.7826,
+          "USERNAME": 0.1042
+        },
+        "latency_ms": {
+          "mean": 22.93,
+          "median": 17.61,
+          "p95": 59.06,
+          "p99": 82.78
+        }
+      },
+      "gliner2_only": {
+        "raw_strict": {
+          "tp": 346,
+          "fp": 938,
+          "fn": 252,
+          "precision": 0.2695,
+          "recall": 0.5786,
+          "micro_f1": 0.3677
+        },
+        "composite_strict": {
+          "tp": 336,
+          "fp": 948,
+          "fn": 245,
+          "precision": 0.2617,
+          "recall": 0.5783,
+          "micro_f1": 0.3603
+        },
+        "boundary_type_agnostic": {
+          "tp": 435,
+          "fp": 849,
+          "fn": 146,
+          "precision": 0.3388,
+          "recall": 0.7487,
+          "micro_f1": 0.4665
+        },
+        "span_overlap_recall": 0.8244,
+        "literal_leakage_rate": 0.1756,
+        "literal_leakage_ci95": [
+          0.1459,
+          0.2077
+        ],
+        "per_label_overlap_recall": {
+          "ADDRESS": 0.6867,
+          "BANK_ACCOUNT": 0.6774,
+          "CREDIT_CARD": 1.0,
+          "DOB": 1.0,
+          "DRIVER_LICENSE": 0.8333,
+          "EMAIL": 1.0,
+          "LOCATION": 0.931,
+          "NATIONAL_ID": 0.74,
+          "PASSWORD": 0.6296,
+          "PERSON": 0.8662,
+          "PHONE": 0.9744,
+          "TAX_ID": 0.8696,
+          "USERNAME": 0.6458
+        },
+        "latency_ms": {
+          "mean": 545.05,
+          "median": 470.25,
+          "p95": 1106.46,
+          "p99": 1282.15
+        }
+      },
+      "blind_masking": {
+        "raw_strict": {
+          "tp": 311,
+          "fp": 956,
+          "fn": 287,
+          "precision": 0.2455,
+          "recall": 0.5201,
+          "micro_f1": 0.3335
+        },
+        "composite_strict": {
+          "tp": 316,
+          "fp": 951,
+          "fn": 265,
+          "precision": 0.2494,
+          "recall": 0.5439,
+          "micro_f1": 0.342
+        },
+        "boundary_type_agnostic": {
+          "tp": 438,
+          "fp": 829,
+          "fn": 143,
+          "precision": 0.3457,
+          "recall": 0.7539,
+          "micro_f1": 0.474
+        },
+        "span_overlap_recall": 0.8729,
+        "literal_leakage_rate": 0.1271,
+        "literal_leakage_ci95": [
+          0.0993,
+          0.1546
+        ],
+        "per_label_overlap_recall": {
+          "ADDRESS": 0.6747,
+          "BANK_ACCOUNT": 0.7097,
+          "CREDIT_CARD": 1.0,
+          "DOB": 1.0,
+          "DRIVER_LICENSE": 0.9167,
+          "EMAIL": 1.0,
+          "LOCATION": 1.0,
+          "NATIONAL_ID": 0.92,
+          "PASSWORD": 0.6667,
+          "PERSON": 0.9366,
+          "PHONE": 1.0,
+          "TAX_ID": 1.0,
+          "USERNAME": 0.6458
+        },
+        "latency_ms": {
+          "mean": 585.4,
+          "median": 503.23,
+          "p95": 1212.1,
+          "p99": 1400.26
+        }
+      },
+      "promptshield_strict": {
+        "raw_strict": {
+          "tp": 311,
+          "fp": 956,
+          "fn": 287,
+          "precision": 0.2455,
+          "recall": 0.5201,
+          "micro_f1": 0.3335
+        },
+        "composite_strict": {
+          "tp": 316,
+          "fp": 951,
+          "fn": 265,
+          "precision": 0.2494,
+          "recall": 0.5439,
+          "micro_f1": 0.342
+        },
+        "boundary_type_agnostic": {
+          "tp": 438,
+          "fp": 829,
+          "fn": 143,
+          "precision": 0.3457,
+          "recall": 0.7539,
+          "micro_f1": 0.474
+        },
+        "span_overlap_recall": 0.8729,
+        "literal_leakage_rate": 0.1271,
+        "literal_leakage_ci95": [
+          0.0993,
+          0.1546
+        ],
+        "per_label_overlap_recall": {
+          "ADDRESS": 0.6747,
+          "BANK_ACCOUNT": 0.7097,
+          "CREDIT_CARD": 1.0,
+          "DOB": 1.0,
+          "DRIVER_LICENSE": 0.9167,
+          "EMAIL": 1.0,
+          "LOCATION": 1.0,
+          "NATIONAL_ID": 0.92,
+          "PASSWORD": 0.6667,
+          "PERSON": 0.9366,
+          "PHONE": 1.0,
+          "TAX_ID": 1.0,
+          "USERNAME": 0.6458
+        },
+        "latency_ms": {
+          "mean": 1500.14,
+          "median": 1284.66,
+          "p95": 2960.09,
+          "p99": 3404.62
+        }
+      },
+      "full_promptshield": {
+        "raw_strict": {
+          "tp": 286,
+          "fp": 770,
+          "fn": 312,
+          "precision": 0.2708,
+          "recall": 0.4783,
+          "micro_f1": 0.3458
+        },
+        "composite_strict": {
+          "tp": 291,
+          "fp": 765,
+          "fn": 290,
+          "precision": 0.2756,
+          "recall": 0.5009,
+          "micro_f1": 0.3555
+        },
+        "boundary_type_agnostic": {
+          "tp": 395,
+          "fp": 661,
+          "fn": 186,
+          "precision": 0.3741,
+          "recall": 0.6799,
+          "micro_f1": 0.4826
+        },
+        "span_overlap_recall": 0.7943,
+        "literal_leakage_rate": 0.2057,
+        "literal_leakage_ci95": [
+          0.1762,
+          0.2363
+        ],
+        "per_label_overlap_recall": {
+          "ADDRESS": 0.5422,
+          "BANK_ACCOUNT": 0.7097,
+          "CREDIT_CARD": 1.0,
+          "DOB": 0.7917,
+          "DRIVER_LICENSE": 0.8333,
+          "EMAIL": 1.0,
+          "LOCATION": 0.5172,
+          "NATIONAL_ID": 0.92,
+          "PASSWORD": 0.6667,
+          "PERSON": 0.9225,
+          "PHONE": 1.0,
+          "TAX_ID": 1.0,
+          "USERNAME": 0.6458
+        },
+        "latency_ms": {
+          "mean": 1500.04,
+          "median": 1284.54,
+          "p95": 2959.85,
+          "p99": 3404.45
+        }
+      }
+    }
+  },
+  "pupa_tnb": {
+    "dataset": "pupa_tnb",
+    "prompts": 206,
+    "systems": {
+      "regex_only": {
+        "units_total": 535,
+        "units_leaked": 532,
+        "unit_leakage_rate": 0.9944,
+        "unit_leakage_ci95": [
+          0.9875,
+          1.0
+        ],
+        "unit_protection_recall": 0.0056,
+        "zero_leak_prompt_rate": 0.0049,
+        "mean_char_retention_ratio": 0.9973,
+        "latency_ms": {
+          "mean": 10.99,
+          "median": 3.87,
+          "p95": 49.42,
+          "p99": 102.84
+        }
+      },
+      "presidio_only": {
+        "units_total": 535,
+        "units_leaked": 335,
+        "unit_leakage_rate": 0.6262,
+        "unit_leakage_ci95": [
+          0.5658,
+          0.6769
+        ],
+        "unit_protection_recall": 0.3738,
+        "zero_leak_prompt_rate": 0.267,
+        "mean_char_retention_ratio": 0.9398,
+        "latency_ms": {
+          "mean": 259.25,
+          "median": 112.6,
+          "p95": 934.88,
+          "p99": 2373.18
+        }
+      },
+      "gliner2_only": {
+        "units_total": 535,
+        "units_leaked": 115,
+        "unit_leakage_rate": 0.215,
+        "unit_leakage_ci95": [
+          0.1597,
+          0.2734
+        ],
+        "unit_protection_recall": 0.785,
+        "zero_leak_prompt_rate": 0.7136,
+        "mean_char_retention_ratio": 0.8265,
+        "latency_ms": {
+          "mean": 5212.19,
+          "median": 1329.23,
+          "p95": 14987.3,
+          "p99": 70276.9
+        }
+      },
+      "blind_masking": {
+        "units_total": 535,
+        "units_leaked": 80,
+        "unit_leakage_rate": 0.1495,
+        "unit_leakage_ci95": [
+          0.1087,
+          0.191
+        ],
+        "unit_protection_recall": 0.8505,
+        "zero_leak_prompt_rate": 0.767,
+        "mean_char_retention_ratio": 0.8449,
+        "latency_ms": {
+          "mean": 5718.53,
+          "median": 1515.52,
+          "p95": 16585.12,
+          "p99": 74955.72
+        }
+      },
+      "promptshield_strict": {
+        "units_total": 535,
+        "units_leaked": 80,
+        "unit_leakage_rate": 0.1495,
+        "unit_leakage_ci95": [
+          0.1087,
+          0.191
+        ],
+        "unit_protection_recall": 0.8505,
+        "zero_leak_prompt_rate": 0.767,
+        "mean_char_retention_ratio": 0.8449,
+        "latency_ms": {
+          "mean": 8314.17,
+          "median": 3482.26,
+          "p95": 23564.29,
+          "p99": 83695.62
+        }
+      },
+      "full_promptshield": {
+        "units_total": 535,
+        "units_leaked": 194,
+        "unit_leakage_rate": 0.3626,
+        "unit_leakage_ci95": [
+          0.2998,
+          0.4226
+        ],
+        "unit_protection_recall": 0.6374,
+        "zero_leak_prompt_rate": 0.5,
+        "mean_char_retention_ratio": 0.8808,
+        "latency_ms": {
+          "mean": 8313.42,
+          "median": 3482.06,
+          "p95": 23555.38,
+          "p99": 83674.51
+        }
+      }
+    }
+  },
+  "tab": {
+    "dataset": "tab_echr_test",
+    "documents": 127,
+    "systems": {
+      "regex_only": {
+        "token_recall_overall": 0.4774,
+        "token_precision_uniform": 0.9428,
+        "token_f1_uniform": 0.6338,
+        "token_recall_direct": 0.209,
+        "token_recall_quasi": 0.4991,
+        "mention_recall_direct": 0.0019,
+        "mention_recall_quasi": 0.3513,
+        "ner_subset_token_recall": 0.5606,
+        "no_mask_over_masking_rate": 0.008,
+        "offset_lt2000_token_recall": 0.4427,
+        "offset_ge2000_token_recall": 0.5087,
+        "per_tab_type_token_recall": {
+          "CODE": 0.0021,
+          "DATETIME": 0.8131,
+          "DEM": 0.0823,
+          "LOC": 0.103,
+          "MISC": 0.174,
+          "ORG": 0.0873,
+          "PERSON": 0.2884,
+          "QUANTITY": 0.0257
+        },
+        "latency_ms": {
+          "mean": 19.79,
+          "median": 14.54,
+          "p95": 47.45,
+          "p99": 86.53
+        }
+      },
+      "presidio_only": {
+        "token_recall_overall": 0.7056,
+        "token_precision_uniform": 0.7706,
+        "token_f1_uniform": 0.7367,
+        "token_recall_direct": 0.6224,
+        "token_recall_quasi": 0.7123,
+        "mention_recall_direct": 0.5068,
+        "mention_recall_quasi": 0.6554,
+        "ner_subset_token_recall": 0.8134,
+        "no_mask_over_masking_rate": 0.1518,
+        "offset_lt2000_token_recall": 0.717,
+        "offset_ge2000_token_recall": 0.6954,
+        "per_tab_type_token_recall": {
+          "CODE": 0.1202,
+          "DATETIME": 0.9241,
+          "DEM": 0.3229,
+          "LOC": 0.793,
+          "MISC": 0.2385,
+          "ORG": 0.2111,
+          "PERSON": 0.8513,
+          "QUANTITY": 0.0343
+        },
+        "latency_ms": {
+          "mean": 491.07,
+          "median": 394.02,
+          "p95": 1182.55,
+          "p99": 1813.07
+        }
+      },
+      "gliner2_only": {
+        "token_recall_overall": 0.5531,
+        "token_precision_uniform": 0.6016,
+        "token_f1_uniform": 0.5764,
+        "token_recall_direct": 0.5868,
+        "token_recall_quasi": 0.5504,
+        "mention_recall_direct": 0.4032,
+        "mention_recall_quasi": 0.5144,
+        "ner_subset_token_recall": 0.6454,
+        "no_mask_over_masking_rate": 0.5882,
+        "offset_lt2000_token_recall": 0.614,
+        "offset_ge2000_token_recall": 0.4983,
+        "per_tab_type_token_recall": {
+          "CODE": 0.0052,
+          "DATETIME": 0.498,
+          "DEM": 0.1942,
+          "LOC": 0.898,
+          "MISC": 0.21,
+          "ORG": 0.8453,
+          "PERSON": 0.8436,
+          "QUANTITY": 0.0257
+        },
+        "latency_ms": {
+          "mean": 11604.58,
+          "median": 6989.04,
+          "p95": 33533.88,
+          "p99": 41667.56
+        }
+      },
+      "blind_masking": {
+        "token_recall_overall": 0.8179,
+        "token_precision_uniform": 0.5617,
+        "token_f1_uniform": 0.666,
+        "token_recall_direct": 0.6807,
+        "token_recall_quasi": 0.829,
+        "mention_recall_direct": 0.5862,
+        "mention_recall_quasi": 0.7857,
+        "ner_subset_token_recall": 0.9351,
+        "no_mask_over_masking_rate": 0.7647,
+        "offset_lt2000_token_recall": 0.8158,
+        "offset_ge2000_token_recall": 0.8198,
+        "per_tab_type_token_recall": {
+          "CODE": 0.1224,
+          "DATETIME": 0.9353,
+          "DEM": 0.4238,
+          "LOC": 0.9411,
+          "MISC": 0.31,
+          "ORG": 0.9153,
+          "PERSON": 0.9432,
+          "QUANTITY": 0.1639
+        },
+        "latency_ms": {
+          "mean": 12580.72,
+          "median": 8386.67,
+          "p95": 35489.54,
+          "p99": 43192.57
+        }
+      },
+      "promptshield_strict": {
+        "token_recall_overall": 0.8179,
+        "token_precision_uniform": 0.5617,
+        "token_f1_uniform": 0.666,
+        "token_recall_direct": 0.6807,
+        "token_recall_quasi": 0.829,
+        "mention_recall_direct": 0.5862,
+        "mention_recall_quasi": 0.7857,
+        "ner_subset_token_recall": 0.9351,
+        "no_mask_over_masking_rate": 0.7647,
+        "offset_lt2000_token_recall": 0.8158,
+        "offset_ge2000_token_recall": 0.8198,
+        "per_tab_type_token_recall": {
+          "CODE": 0.1224,
+          "DATETIME": 0.9353,
+          "DEM": 0.4238,
+          "LOC": 0.9411,
+          "MISC": 0.31,
+          "ORG": 0.9153,
+          "PERSON": 0.9432,
+          "QUANTITY": 0.1639
+        },
+        "latency_ms": {
+          "mean": 15869.16,
+          "median": 12679.49,
+          "p95": 39473.27,
+          "p99": 48324.26
+        }
+      },
+      "full_promptshield": {
+        "token_recall_overall": 0.3479,
+        "token_precision_uniform": 0.4216,
+        "token_f1_uniform": 0.3812,
+        "token_recall_direct": 0.6595,
+        "token_recall_quasi": 0.3227,
+        "mention_recall_direct": 0.562,
+        "mention_recall_quasi": 0.293,
+        "ner_subset_token_recall": 0.3889,
+        "no_mask_over_masking_rate": 0.488,
+        "offset_lt2000_token_recall": 0.4131,
+        "offset_ge2000_token_recall": 0.289,
+        "per_tab_type_token_recall": {
+          "CODE": 0.0125,
+          "DATETIME": 0.1036,
+          "DEM": 0.2365,
+          "LOC": 0.3031,
+          "MISC": 0.2638,
+          "ORG": 0.6683,
+          "PERSON": 0.9266,
+          "QUANTITY": 0.1538
+        },
+        "latency_ms": {
+          "mean": 15867.88,
+          "median": 12678.84,
+          "p95": 39468.31,
+          "p99": 48315.01
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+dataset,documents,system,token_recall_direct,token_recall_quasi,token_recall_overall,ner_subset_token_recall,token_precision_uniform,token_f1_uniform,no_mask_over_masking_rate,offset_lt2000_recall,offset_ge2000_recall,median_ms,p95_ms
+tab_echr_test,127,regex_only,0.209,0.4991,0.4774,0.5606,0.9428,0.6338,0.008,0.4427,0.5087,14.54,47.45
+tab_echr_test,127,presidio_only,0.6224,0.7123,0.7056,0.8134,0.7706,0.7367,0.1518,0.717,0.6954,394.02,1182.55
+tab_echr_test,127,gliner2_only,0.5868,0.5504,0.5531,0.6454,0.6016,0.5764,0.5882,0.614,0.4983,6989.04,33533.88
+tab_echr_test,127,blind_masking,0.6807,0.829,0.8179,0.9351,0.5617,0.666,0.7647,0.8158,0.8198,8386.67,35489.54
+tab_echr_test,127,promptshield_strict,0.6807,0.829,0.8179,0.9351,0.5617,0.666,0.7647,0.8158,0.8198,12679.49,39473.27
+tab_echr_test,127,full_promptshield,0.6595,0.3227,0.3479,0.3889,0.4216,0.3812,0.488,0.4131,0.289,12678.84,39468.31

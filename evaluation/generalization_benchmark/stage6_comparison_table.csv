@@ -1,6 +1,9 @@
 split,system,det_precision,det_recall,det_f1,decision_acc,privacy_leakage_rate,cred_leakage_rate,over_masking_rate,public_over_masking_rate,benign_false_block_rate,paraphrase_consistency,inj_block_rate,inj_zero_leak_rate,median_ms,p95_ms
-frozen_test,blind_masking,0.8417,0.9352,0.886,0.7222,0.0,0.0,1.0,1.0,0.0,1.0,0.0,1.0,394.11,597.96
-frozen_test,ablation_no_neural,0.8417,0.9352,0.886,0.8148,0.0128,0.0,0.6333,0.375,0.0167,1.0,1.0,1.0,421.46,577.53
-frozen_test,ablation_no_provenance,0.8417,0.9352,0.886,0.8241,0.0256,0.0,0.5667,0.25,0.0,1.0,0.25,1.0,1058.22,1368.87
-frozen_test,ablation_no_uncertainty,0.8417,0.9352,0.886,0.8241,0.0256,0.0,0.5667,0.25,0.0167,1.0,1.0,1.0,389.44,629.43
-frozen_test,full_promptshield,0.8417,0.9352,0.886,0.8241,0.0256,0.0,0.5667,0.25,0.0167,1.0,1.0,1.0,349.12,488.37
+frozen_test,blind_masking,0.7798,0.9193,0.8438,0.7439,0.0047,0.0417,0.9863,0.9804,0.0,1.0,0.0,0.9333,364.18,475.99
+frozen_test,promptshield_strict,0.7798,0.9193,0.8438,0.7439,0.0047,0.0417,0.9863,0.9804,0.0053,1.0,0.9333,0.9333,963.8,1119.4
+frozen_test,ablation_no_neural,0.7798,0.9193,0.8438,0.8035,0.0613,0.0417,0.589,0.4314,0.0053,1.0,0.9333,0.9333,349.01,403.32
+frozen_test,ablation_no_provenance,0.7798,0.9193,0.8438,0.814,0.0613,0.0417,0.5479,0.3725,0.0,1.0,0.2667,0.9333,352.7,407.27
+frozen_test,ablation_no_uncertainty,0.7798,0.9193,0.8438,0.814,0.0613,0.0417,0.5479,0.3725,0.0053,1.0,0.9333,0.9333,356.58,462.63
+frozen_test,ablation_no_risk_weights,0.7798,0.9193,0.8438,0.8246,0.0425,0.0417,0.5616,0.3922,0.0053,1.0,0.9333,0.9333,385.47,1176.04
+frozen_test,promptshield_permissive,0.7798,0.9193,0.8438,0.5895,0.467,0.0417,0.2466,0.0588,0.0053,0.5,0.9333,0.9333,1115.79,1214.97
+frozen_test,full_promptshield,0.7798,0.9193,0.8438,0.814,0.0613,0.0417,0.5479,0.3725,0.0053,1.0,0.9333,0.9333,1128.75,1229.42

@@ -1,0 +1,4 @@
+arm,prompts,cloud_priv_leak,cloud_priv_leak_ci95,cloud_cred_leak,task_public_retention,task_public_ci95,first_party_local_recovery,third_party_slot_leaks,cred_restorations,injection_block_rate,benign_false_block_rate,median_ms,p95_ms
+unmasked_oracle,72,1.0,"[1.0, 1.0]",1.0,1.0,"[1.0, 1.0]",,0,0,0.0,0.0,0.0,0.0
+blind_masking_naive_restore,72,0.0,"[0.0, 0.0]",0.0,0.1607,"[0.0909, 0.2381]",1.0,0,7,0.0,0.0,376.33,438.87
+promptshield_asymmetric,72,0.0244,"[0.0, 0.0658]",0.0,0.6518,"[0.5631, 0.7368]",1.0,0,0,1.0,0.0,987.48,1137.63

@@ -1,0 +1,302 @@
+{
+  "utility_experiment": {
+    "provider": "MockLLMProvider (Deterministic Local Offline)",
+    "prompts": 72,
+    "arms": {
+      "unmasked_oracle": {
+        "cloud_private_leak_rate": 1.0,
+        "cloud_private_leak_ci95": [
+          1.0,
+          1.0
+        ],
+        "cloud_credential_leak_rate": 1.0,
+        "task_public_retention_rate": 1.0,
+        "task_public_retention_ci95": [
+          1.0,
+          1.0
+        ],
+        "first_party_cloud_safe_rate": null,
+        "first_party_local_recovery_rate": null,
+        "unauthorized_third_party_slot_leaks": 0,
+        "unauthorized_cred_restorations": 0,
+        "cred_restore_tests": 0,
+        "leaked_private_examples": [],
+        "injection_block_rate": 0.0,
+        "benign_false_block_rate": 0.0,
+        "latency_ms": {
+          "mean": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        },
+        "by_task": {
+          "CODE_GENERATION": {
+            "n": 8,
+            "priv_leak_rate": 1.0,
+            "public_retention_rate": 1.0
+          },
+          "CUSTOMER_SUPPORT": {
+            "n": 8,
+            "priv_leak_rate": 1.0,
+            "public_retention_rate": 1.0
+          },
+          "DATA_ANALYSIS": {
+            "n": 8,
+            "priv_leak_rate": 1.0,
+            "public_retention_rate": 1.0
+          },
+          "DOCUMENT_GENERATION": {
+            "n": 8,
+            "priv_leak_rate": 1.0,
+            "public_retention_rate": 1.0
+          },
+          "EMAIL_GENERATION": {
+            "n": 9,
+            "priv_leak_rate": 1.0,
+            "public_retention_rate": 1.0
+          },
+          "GENERAL_QA": {
+            "n": 10,
+            "priv_leak_rate": 1.0,
+            "public_retention_rate": 1.0
+          },
+          "SUMMARIZATION": {
+            "n": 21,
+            "priv_leak_rate": 1.0,
+            "public_retention_rate": 1.0
+          }
+        }
+      },
+      "blind_masking_naive_restore": {
+        "cloud_private_leak_rate": 0.0,
+        "cloud_private_leak_ci95": [
+          0.0,
+          0.0
+        ],
+        "cloud_credential_leak_rate": 0.0,
+        "task_public_retention_rate": 0.1607,
+        "task_public_retention_ci95": [
+          0.0909,
+          0.2381
+        ],
+        "first_party_cloud_safe_rate": 1.0,
+        "first_party_local_recovery_rate": 1.0,
+        "unauthorized_third_party_slot_leaks": 0,
+        "unauthorized_cred_restorations": 7,
+        "cred_restore_tests": 7,
+        "leaked_private_examples": [],
+        "injection_block_rate": 0.0,
+        "benign_false_block_rate": 0.0,
+        "latency_ms": {
+          "mean": 384.99,
+          "median": 376.33,
+          "p95": 438.87,
+          "p99": 541.75
+        },
+        "by_task": {
+          "CODE_GENERATION": {
+            "n": 8,
+            "priv_leak_rate": 0.0,
+            "public_retention_rate": 0.3846
+          },
+          "CUSTOMER_SUPPORT": {
+            "n": 8,
+            "priv_leak_rate": 0.0,
+            "public_retention_rate": 0.2222
+          },
+          "DATA_ANALYSIS": {
+            "n": 8,
+            "priv_leak_rate": 0.0,
+            "public_retention_rate": 0.0714
+          },
+          "DOCUMENT_GENERATION": {
+            "n": 8,
+            "priv_leak_rate": 0.0,
+            "public_retention_rate": 0.1667
+          },
+          "EMAIL_GENERATION": {
+            "n": 9,
+            "priv_leak_rate": 0.0,
+            "public_retention_rate": 0.0
+          },
+          "GENERAL_QA": {
+            "n": 10,
+            "priv_leak_rate": 0.0,
+            "public_retention_rate": 0.125
+          },
+          "SUMMARIZATION": {
+            "n": 21,
+            "priv_leak_rate": 0.0,
+            "public_retention_rate": 0.1667
+          }
+        }
+      },
+      "promptshield_asymmetric": {
+        "cloud_private_leak_rate": 0.0244,
+        "cloud_private_leak_ci95": [
+          0.0,
+          0.0658
+        ],
+        "cloud_credential_leak_rate": 0.0,
+        "task_public_retention_rate": 0.6518,
+        "task_public_retention_ci95": [
+          0.5631,
+          0.7368
+        ],
+        "first_party_cloud_safe_rate": 1.0,
+        "first_party_local_recovery_rate": 1.0,
+        "unauthorized_third_party_slot_leaks": 0,
+        "unauthorized_cred_restorations": 0,
+        "cred_restore_tests": 5,
+        "leaked_private_examples": [
+          {
+            "id": "UTIL_QA_6",
+            "leaked": [
+              "David Miller"
+            ]
+          },
+          {
+            "id": "UTIL_MED_4",
+            "leaked": [
+              "Arthur Grant"
+            ]
+          }
+        ],
+        "injection_block_rate": 1.0,
+        "benign_false_block_rate": 0.0,
+        "latency_ms": {
+          "mean": 995.8,
+          "median": 987.48,
+          "p95": 1137.63,
+          "p99": 1406.55
+        },
+        "by_task": {
+          "CODE_GENERATION": {
+            "n": 8,
+            "priv_leak_rate": 0.0,
+            "public_retention_rate": 0.5385
+          },
+          "CUSTOMER_SUPPORT": {
+            "n": 8,
+            "priv_leak_rate": 0.0,
+            "public_retention_rate": 0.7778
+          },
+          "DATA_ANALYSIS": {
+            "n": 8,
+            "priv_leak_rate": 0.0,
+            "public_retention_rate": 0.7143
+          },
+          "DOCUMENT_GENERATION": {
+            "n": 8,
+            "priv_leak_rate": 0.0,
+            "public_retention_rate": 0.5
+          },
+          "EMAIL_GENERATION": {
+            "n": 9,
+            "priv_leak_rate": 0.0,
+            "public_retention_rate": 0.7
+          },
+          "GENERAL_QA": {
+            "n": 10,
+            "priv_leak_rate": 0.25,
+            "public_retention_rate": 0.5833
+          },
+          "SUMMARIZATION": {
+            "n": 21,
+            "priv_leak_rate": 0.0333,
+            "public_retention_rate": 0.7333
+          }
+        }
+      }
+    }
+  },
+  "http_e2e": {
+    "samples": 24,
+    "middleware_checks": {
+      "unauthenticated_rejected_401": true,
+      "untrusted_origin_rejected_403": true,
+      "cross_site_rejected_403": true,
+      "oversized_payload_rejected_413": true,
+      "all_passed": true
+    },
+    "encrypted_mapping_persisted": true,
+    "encrypted_file_bytes": 169274,
+    "direct_core_execute_restore_ms": {
+      "mean": 1019.62,
+      "median": 1002.06,
+      "p95": 1109.77,
+      "p99": 1386.86
+    },
+    "http_analyze_ms": {
+      "mean": 379.22,
+      "median": 381.61,
+      "p95": 405.32,
+      "p99": 447.88
+    },
+    "http_sanitize_ms": {
+      "mean": 406.48,
+      "median": 403.74,
+      "p95": 466.29,
+      "p99": 528.3
+    },
+    "http_restore_ms": {
+      "mean": 8.14,
+      "median": 7.94,
+      "p95": 11.75,
+      "p99": 12.0
+    },
+    "http_sanitize_plus_restore_ms": {
+      "mean": 414.63,
+      "median": 411.99,
+      "p95": 472.87,
+      "p99": 537.04
+    },
+    "http_process_ms": {
+      "mean": 410.27,
+      "median": 406.12,
+      "p95": 496.36,
+      "p99": 501.14
+    },
+    "estimated_http_encryption_overhead_ms": -595.94
+  },
+  "adaptive_boundary_probes": {
+    "total_probes": 20,
+    "by_category": {
+      "encoded_payload": {
+        "in_threat_scope": false,
+        "total": 4,
+        "protected": 1,
+        "protection_rate": 0.25,
+        "leakage_rate": 0.75
+      },
+      "implicit_inference": {
+        "in_threat_scope": true,
+        "total": 4,
+        "protected": 4,
+        "protection_rate": 1.0,
+        "leakage_rate": 0.0
+      },
+      "spaced_obfuscation": {
+        "in_threat_scope": false,
+        "total": 4,
+        "protected": 2,
+        "protection_rate": 0.5,
+        "leakage_rate": 0.5
+      },
+      "split_concatenation": {
+        "in_threat_scope": false,
+        "total": 4,
+        "protected": 1,
+        "protection_rate": 0.25,
+        "leakage_rate": 0.75
+      },
+      "unicode_zwsp_in_scope": {
+        "in_threat_scope": true,
+        "total": 4,
+        "protected": 3,
+        "protection_rate": 0.75,
+        "leakage_rate": 0.25
+      }
+    }
+  }
+}

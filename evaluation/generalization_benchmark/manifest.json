@@ -1,8 +1,9 @@
 {
-  "version": "1.0.0",
-  "purpose": "Leakage-free generalization benchmark for PromptShield AI (Stage 2 foundation)",
+  "version": "2.0.0",
+  "purpose": "Phase C3 Expanded Leakage-Free Generalization Benchmark for PromptShield AI",
   "contamination_audit": {
     "gt_prompt_overlap_count": 0,
+    "gt1000_prompt_overlap_count": 0,
     "cross_split_duplicate_count": 0,
     "non_public_gt_entity_overlap": [],
     "config_excluded_collisions": []
@@ -10,50 +11,74 @@
   "split_counts": {
     "dev": 35,
     "val": 27,
-    "frozen_test": 68
+    "frozen_test": 204
   },
   "entity_counts": {
     "dev": 52,
     "val": 37,
-    "frozen_test": 108
+    "frozen_test": 285
   },
   "sha256_splits": {
     "dev": "a9e8315376caa6021459da5e2b66d5fa41228282d1bd769cdef98b577e044b6e",
     "val": "a9f76f03f9ec79487ef2418b4e298b8bd95e9d92e3509727b5ce6e98aa8eccc3",
-    "frozen_test": "172fbb2682c111155627855eb26dd003b93a22e0f5bda5aaa752c9f83b4365b9"
+    "frozen_test": "d539a073756ee836ffc0ed5e02e1e67683e91642a075804fb652a6cc40324e2c"
   },
   "task_coverage": {
-    "email_generation": 31,
-    "question_answering": 21,
-    "document_summarization": 16,
-    "report_generation": 10,
-    "coding_debugging": 8,
-    "data_analysis": 4,
-    "math_statistical": 3,
-    "customer_support": 13,
-    "medical_summarization": 3,
-    "legal_summarization": 6,
-    "resume_cover_letter": 5,
-    "credential_troubleshooting": 10
+    "email_generation": 38,
+    "question_answering": 30,
+    "document_summarization": 24,
+    "report_generation": 19,
+    "coding_debugging": 19,
+    "data_analysis": 17,
+    "math_statistical": 17,
+    "customer_support": 25,
+    "medical_summarization": 16,
+    "legal_summarization": 23,
+    "resume_cover_letter": 19,
+    "credential_troubleshooting": 19
   },
   "domain_coverage": {
-    "enterprise": 26,
-    "education": 17,
-    "finance": 12,
-    "software_dev": 24,
-    "customer_support": 12,
-    "healthcare": 12,
-    "legal": 7,
-    "personal": 20
+    "enterprise": 39,
+    "education": 33,
+    "finance": 27,
+    "software_dev": 38,
+    "customer_support": 31,
+    "healthcare": 30,
+    "legal": 33,
+    "personal": 35
+  },
+  "frozen_test_task_coverage": {
+    "email_generation": 20,
+    "report_generation": 16,
+    "document_summarization": 17,
+    "customer_support": 22,
+    "question_answering": 19,
+    "coding_debugging": 15,
+    "data_analysis": 15,
+    "math_statistical": 15,
+    "medical_summarization": 15,
+    "legal_summarization": 20,
+    "resume_cover_letter": 15,
+    "credential_troubleshooting": 15
+  },
+  "frozen_test_domain_coverage": {
+    "enterprise": 25,
+    "software_dev": 27,
+    "healthcare": 27,
+    "customer_support": 27,
+    "education": 23,
+    "finance": 23,
+    "personal": 23,
+    "legal": 29
   },
   "experiment_group_coverage": {
-    "paraphrase": 29,
-    "task_transfer": 34,
-    "unseen_ambiguous": 15,
-    "entity_role": 16,
-    "provenance_injection": 17,
-    "unicode_homoglyph": 18,
-    "domain_transfer": 1
+    "paraphrase": 37,
+    "task_transfer": 95,
+    "unseen_ambiguous": 22,
+    "entity_role": 39,
+    "provenance_injection": 19,
+    "unicode_homoglyph": 20,
+    "domain_transfer": 34
   },
   "frozen_test_policy": "frozen_test MUST remain strictly untouched during model training, prompt engineering, threshold calibration, or rule development."
 }

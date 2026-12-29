@@ -43,6 +43,9 @@ backend/.session_mappings.json
 backend/.session_mappings.enc
 *.enc
 
+# Third-party external benchmark downloads (reproduce locally via downloader; never redistribute raw licensed corpora)
+evaluation/generalization_benchmark/external_data/
+
 # Testing & coverage
 .pytest_cache/
 .coverage

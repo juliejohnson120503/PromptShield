@@ -1,0 +1,7 @@
+dataset,prompts,system,unit_protection_recall,unit_leakage_rate,unit_leakage_ci95,zero_leak_prompt_rate,mean_char_retention_ratio,median_ms,p95_ms
+pupa_tnb,206,regex_only,0.0056,0.9944,"[0.9875, 1.0]",0.0049,0.9973,3.87,49.42
+pupa_tnb,206,presidio_only,0.3738,0.6262,"[0.5658, 0.6769]",0.267,0.9398,112.6,934.88
+pupa_tnb,206,gliner2_only,0.785,0.215,"[0.1597, 0.2734]",0.7136,0.8265,1329.23,14987.3
+pupa_tnb,206,blind_masking,0.8505,0.1495,"[0.1087, 0.191]",0.767,0.8449,1515.52,16585.12
+pupa_tnb,206,promptshield_strict,0.8505,0.1495,"[0.1087, 0.191]",0.767,0.8449,3482.26,23564.29
+pupa_tnb,206,full_promptshield,0.6374,0.3626,"[0.2998, 0.4226]",0.5,0.8808,3482.06,23555.38
